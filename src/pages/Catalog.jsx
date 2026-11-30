@@ -1,135 +1,91 @@
-// frontend/src/pages/Catalog.jsx - Partie 1 de 2
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useCart } from '../context/CartContext';
+// frontend/src/pages/Catalog.jsx
+import React, { useEffect, useState } from 'react';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { API_URL } from '../config';
+import ProductGrid, { ProductGridSkeleton } from '../components/ProductGrid';
+import { SearchIcon } from '../components/Icons';
 
-export default function Catalog() { 
+const CATEGORIES = [
+  { id: 'all', label: 'Tout' },
+  { id: 'chaussures', label: 'Mocassins' },
+  { id: 'babouches', label: 'Babouches' },
+  { id: 'sacs', label: 'Sacs de luxe' },
+];
+
+export default function Catalog({ onCartOpen }) {
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const initialSearch = searchParams.get('q') || (location.state && location.state.initialSearch) || '';
+
   const [products, setProducts] = useState([]);
-  const [activeCategory, setActiveCategory] = useState('all');
-  const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [selections, setSelections] = useState({});
-  const { addToCart } = useCart();
-  const navigate = useNavigate();
+  const [activeCategory, setActiveCategory] = useState('all');
+  const [search, setSearch] = useState(initialSearch);
 
   useEffect(() => {
-    const fetchProducts = async () => {
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      setLoading(true);
+      setError('');
       try {
-        setLoading(true); setError('');
-        let url = `${API_URL}/products/?category=${activeCategory}`;
-        if (searchQuery.trim() !== '') {
-          url += `&search=${encodeURIComponent(searchQuery)}`;
-        }
-        const response = await fetch(url);
-        if (!response.ok) throw new Error("Erreur de chargement de l'inventaire.");
+        const params = new URLSearchParams();
+        if (activeCategory !== 'all') params.set('category', activeCategory);
+        if (search.trim()) params.set('search', search.trim());
+        const response = await fetch(`${API_URL}/products/?${params.toString()}`, { signal: controller.signal });
+        if (!response.ok) throw new Error('Chargement impossible');
         const data = await response.json();
-        setProducts(data);
-        
-        const defaultSelections = {};
-        data.forEach(p => {
-          if (p.variants && p.variants.length > 0) {
-            defaultSelections[p.id] = p.variants[0];
-          }
-        });
-        setSelections(defaultSelections);
+        setProducts(Array.isArray(data) ? data : []);
       } catch (err) {
-        setError(err.message);
+        if (err.name !== 'AbortError') setError('Impossible de charger les articles. Réessayez dans un instant.');
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
+    }, 300);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
     };
+  }, [activeCategory, search]);
 
-    const delayDebounceFn = setTimeout(() => { fetchProducts(); }, 300);
-    return () => clearTimeout(delayDebounceFn);
-  }, [activeCategory, searchQuery]);
-
-  const handleVariantChange = (productId, variant) => {
-    setSelections(prev => ({ ...prev, [productId]: variant }));
-  };
-
-  const handleAddClick = (product) => {
-    const selectedVariant = selections[product.id];
-    if (!selectedVariant) return;
-    if (selectedVariant.stock <= 0) {
-      alert("❌ Cet article est temporairement en rupture de stock au Canada.");
-      return;
-    }
-    addToCart(product, selectedVariant.id, selectedVariant.size, selectedVariant.color, 1);
-    alert(`Bag👜 ${product.name} ajouté au panier d'achat canadien.`);
-    navigate('/checkout'); 
-  };
-  // frontend/src/pages/Catalog.jsx - Partie 2 de 2
   return (
-    <div className="max-w-7xl mx-auto px-6 py-16 font-sans">
-      <div className="text-center max-w-xl mx-auto mb-16">
-        <span className="text-red-700 text-[10px] font-bold uppercase tracking-wider bg-red-50 px-3 py-1 rounded-full">
-          Prestige & Haute Maroquinerie 🍁
-        </span>
-        <h2 className="text-3xl font-serif italic text-zinc-950 mt-4">La Boutique de l'Atelier</h2>
-      </div>
-
-      <div className="flex justify-center space-x-6 mb-8 border-b pb-3">
-        {[
-          { id: 'all', label: 'Tout voir' },
-          { id: 'chaussures', label: 'Mocassins' },
-          { id: 'babouches', label: 'Babouches' },
-          { id: 'sacs', label: 'Sacs de Luxe' }
-        ].map((tab) => (
-          <button key={tab.id} type="button" onClick={() => { setActiveCategory(tab.id); setSearchQuery(''); }}
-            className={`text-xs uppercase px-3 py-2 border-b-2 ${activeCategory === tab.id ? 'border-red-600 text-red-700 font-bold' : 'border-transparent text-zinc-400'}`}>
-            {tab.label}
-          </button>
-        ))}
-      </div>
-
-      <div className="max-w-md mx-auto mb-16 relative">
-        <input type="text" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Rechercher un modèle... 🍁" className="w-full border rounded-xl pl-10 pr-4 py-3 text-xs" />
-      </div>
-
-      {loading && <div className="text-center py-12 text-xs uppercase text-zinc-400">Inventaire en cours...</div>}
-      {error && <div className="text-center py-6 text-sm text-red-600 bg-red-50 rounded-xl">⚠️ {error}</div>}
-
-      {!loading && !error && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-8">
-          {products.map((product) => {
-            const currentSelection = selections[product.id];
-            return (
-              <div key={product.id} className="flex flex-col justify-between border p-4 rounded-xl bg-white shadow-xs">
-                <div className="relative aspect-[4/3] bg-zinc-50 flex items-center justify-center p-4 border-b">
-                  <img src={product.image_url} alt={product.name} className="h-full w-full object-contain" />
-                  <span className="absolute top-2 right-2 bg-zinc-950 text-white text-[10px] px-2 py-0.5 rounded font-mono">
-                    {product.price_cad.toFixed(2)} CAD
-                  </span>
-                </div>
-                <div className="pt-4 flex-grow flex flex-col justify-between space-y-4">
-                  <div>
-                    <h3 className="text-sm font-medium text-zinc-900">{product.name}</h3>
-                    <p className="text-xs text-zinc-400 line-clamp-2 mt-1">{product.description}</p>
-                  </div>
-                  <div className="space-y-3">
-                    {product.variants && (
-                      <div className="flex flex-wrap gap-1">
-                        {product.variants.map((v) => (
-                          <button key={v.id} type="button" onClick={() => handleVariantChange(product.id, v)}
-                            className={`text-[9px] px-2 py-0.5 border rounded ${currentSelection?.id === v.id ? 'bg-zinc-950 text-white' : 'bg-white text-zinc-500'}`}>
-                            T{v.size} ({v.stock}u)
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                    <button type="button" onClick={() => handleAddClick(product)} disabled={!currentSelection || currentSelection.stock <= 0}
-                      className="w-full bg-zinc-950 text-white text-[10px] font-bold uppercase py-3 rounded-lg disabled:bg-zinc-100 disabled:text-zinc-400">
-                      {!currentSelection || currentSelection.stock <= 0 ? "Rupture" : "Commander l'article 🍁"}
-                    </button>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
+    <div className="mx-auto w-full max-w-[1600px] px-3 py-5 sm:px-6 md:py-8">
+      <div className="mb-5 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <div className="relative w-full md:max-w-md">
+          <SearchIcon size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400" />
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Rechercher un article…"
+            className="w-full rounded-full border border-zinc-200 bg-stone-100 py-3 pl-11 pr-4 text-base outline-none transition-colors focus:border-red-500 focus:bg-white dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 md:text-sm"
+          />
         </div>
+
+        <div className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1 sm:mx-0 sm:px-0 [scrollbar-width:none]">
+          {CATEGORIES.map((category) => (
+            <button
+              key={category.id}
+              type="button"
+              onClick={() => setActiveCategory(category.id)}
+              aria-pressed={activeCategory === category.id}
+              className={`shrink-0 rounded-full px-5 py-2.5 text-sm font-medium transition-colors ${
+                activeCategory === category.id
+                  ? 'bg-zinc-950 text-white dark:bg-stone-100 dark:text-stone-950'
+                  : 'bg-stone-100 text-zinc-700 hover:bg-stone-200 dark:bg-stone-900 dark:text-stone-300'
+              }`}
+            >
+              {category.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {error && (
+        <div className="mb-4 rounded-xl border border-red-100 bg-red-50 p-4 text-sm text-red-600">⚠️ {error}</div>
       )}
+
+      {loading ? <ProductGridSkeleton /> : <ProductGrid products={products} onCartOpen={onCartOpen} />}
     </div>
   );
 }

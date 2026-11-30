@@ -106,3 +106,16 @@ img {
 ::-webkit-scrollbar-thumb:hover {
   background: var(--accent);
 }
+/* ===== À AJOUTER À LA FIN de src/index.css ===== */
+
+/* Empêche la page de glisser de côté sur téléphone */
+html, body { max-width: 100%; overflow-x: hidden; }
+
+/* Évite le zoom automatique d'iPhone dans les champs de saisie */
+@media (max-width: 767px) {
+  input, select, textarea { font-size: 16px !important; }
+}
+
+/* Animation d'ouverture de l'aperçu rapide */
+@keyframes sheet-up { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+.sheet-enter { animation: sheet-up 0.25s ease-out; }
