@@ -1,6 +1,80 @@
 // frontend/src/pages/Dashboard.jsx
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { API_URL } from '../config';
+
+// 🚚 LIGNE LOGISTIQUE (définie hors du tableau de bord pour ne pas perdre la saisie à chaque mise à jour)
+function OrderShippingRow({ order, token, onRefresh }) {
+  const [trackingNumber, setTrackingNumber] = useState('');
+
+  const handleShipSubmit = async (e) => {
+    e.preventDefault();
+    if (!trackingNumber.trim()) return alert("Veuillez saisir un numéro de suivi Postes Canada.");
+
+    let clientEmail = order.email;
+
+    if (!clientEmail && order.shipping_address) {
+      const segments = order.shipping_address.split(',');
+      const extracted = segments.find(s => s.includes('@'));
+      if (extracted) clientEmail = extracted.trim();
+    }
+
+    if (!clientEmail) {
+      clientEmail = "fopsimella@gmail.com";
+    }
+
+    try {
+      const response = await fetch(`${API_URL}/payments/admin/orders/${order.id}/ship`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          tracking_number: trackingNumber,
+          email: clientEmail // Envoi dynamique à l'adresse de l'acheteur réel
+        })
+      });
+
+      if (!response.ok) throw new Error("Échec du traitement de l'ordre d'expédition.");
+      alert(`✈️ Colis ATK-00${order.id} validé ! Le numéro Postes Canada a été envoyé à : ${clientEmail}`);
+      onRefresh();
+    } catch (err) {
+      alert(`⚠️ Erreur d'expédition : ${err.message}`);
+    }
+  };
+
+  return (
+    <div className="py-4 space-y-2 text-xs hover:bg-stone-50/40 px-2 rounded-xl transition-colors">
+      <div className="flex justify-between items-center">
+        <h4 className="font-semibold text-zinc-800">Facture #ATK-00{order.id}</h4>
+        <span className={`px-2.5 py-0.5 rounded-full text-[9px] font-bold uppercase ${order.status === 'SHIPPED' ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700 animate-pulse'}`}>
+          {order.status === 'SHIPPED' ? 'Expédié' : 'À Préparer'}
+        </span>
+      </div>
+      <p className="text-[10px] text-zinc-400 font-light truncate">{order.shipping_address}</p>
+      <p className="font-mono text-zinc-900 font-bold">{(order.total_amount || 0).toFixed(2)} $ CAD</p>
+
+      {order.status !== 'SHIPPED' ? (
+        <form onSubmit={handleShipSubmit} className="flex gap-2 pt-1">
+          <input 
+            type="text" 
+            required
+            placeholder="Code Postes Canada" 
+            value={trackingNumber}
+            onChange={(e) => setTrackingNumber(e.target.value)}
+            className="w-full bg-stone-50 border border-zinc-200 rounded-md px-2 py-1.5 text-[10px] focus:outline-none focus:border-red-600/30"
+          />
+          <button type="submit" className="bg-zinc-950 hover:bg-red-600 text-white px-3 rounded-md text-[10px] uppercase font-bold tracking-wider transition-colors cursor-pointer">OK</button>
+        </form>
+      ) : (
+        <p className="text-[10px] font-mono text-zinc-500 bg-stone-50 p-2 rounded border border-zinc-100">
+          📦 Suivi : <span className="text-red-600 font-semibold">{order.tracking_number}</span>
+        </p>
+      )}
+    </div>
+  );
+}
 
 export default function Dashboard() {
   const [products, setProducts] = useState([]);
@@ -36,13 +110,13 @@ export default function Dashboard() {
       setError('');
       
       // A) Lecture des produits du catalogue public
-      const prodResponse = await fetch('https://kamershoes-api-8ag6.vercel.app/products/');
+      const prodResponse = await fetch(`${API_URL}/products/`);
       if (!prodResponse.ok) throw new Error("Erreur de chargement de l'inventaire.");
       const prodData = await prodResponse.json();
       setProducts(prodData);
 
       // B) Lecture de l'historique des factures de commandes
-      const orderResponse = await fetch('https://kamershoes-api-8ag6.vercel.app/payments/admin/orders', {
+      const orderResponse = await fetch(`${API_URL}/payments/admin/orders`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (orderResponse.ok) {
@@ -60,7 +134,7 @@ export default function Dashboard() {
   const handleDeleteProduct = async (productId) => {
     if (!window.confirm("🗑️ Êtes-vous sûr de vouloir supprimer définitivement ce modèle du catalogue canadien ?")) return;
     try {
-      const response = await fetch(`https://kamershoes-api-8ag6.vercel.app/products/${productId}`, {
+      const response = await fetch(`${API_URL}/products/${productId}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -76,7 +150,7 @@ export default function Dashboard() {
   const handlePurgeAllHistory = async () => {
     if (!window.confirm("⚠️ ATTENTION ACTION CRITIQUE : Voulez-vous supprimer l'INTÉGRALITÉ du catalogue et remettre l'Atelier a zéro ?")) return;
     try {
-      const response = await fetch('https://kamershoes-api-8ag6.vercel.app/products/purge/all-history', {
+      const response = await fetch(`${API_URL}/products/purge/all-history?confirm=PURGE-TOUT`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -97,7 +171,7 @@ export default function Dashboard() {
     formData.append('file', file);
 
     try {
-      const response = await fetch('https://kamershoes-api-8ag6.vercel.app/uploads/image', {
+      const response = await fetch(`${API_URL}/uploads/image`, {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${token}` },
         body: formData
@@ -134,7 +208,7 @@ export default function Dashboard() {
     }));
 
     try {
-      const response = await fetch('https://kamershoes-api-8ag6.vercel.app/products/', {
+      const response = await fetch(`${API_URL}/products/`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -163,83 +237,11 @@ export default function Dashboard() {
     }
   };
 
-  // 🚚 COMPOSANT INTERNE DE LIGNE LOGISTIQUE REPARÉ ET COMPLET
-  const OrderShippingRow = ({ order, token, onRefresh }) => {
-    const [trackingNumber, setTrackingNumber] = useState('');
-
-    const handleShipSubmit = async (e) => {
-      e.preventDefault();
-      if (!trackingNumber.trim()) return alert("Veuillez saisir un numéro de suivi Postes Canada.");
-
-      let clientEmail = order.email;
-      
-      if (!clientEmail && order.shipping_address) {
-        const segments = order.shipping_address.split(',');
-        const extracted = segments.find(s => s.includes('@'));
-        if (extracted) clientEmail = extracted.trim();
-      }
-
-      if (!clientEmail) {
-        clientEmail = "fopsimella@gmail.com";
-      }
-
-      try {
-        const response = await fetch(`https://kamershoes-api-8ag6.vercel.app/payments/admin/orders/${order.id}/ship`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${token}`
-          },
-          body: JSON.stringify({
-            tracking_number: trackingNumber,
-            email: clientEmail // Envoi dynamique à l'adresse de l'acheteur réel
-          })
-        });
-
-        if (!response.ok) throw new Error("Échec du traitement de l'ordre d'expédition.");
-        alert(`✈️ Colis ATK-00${order.id} validé ! Le numéro Postes Canada a été envoyé à : ${clientEmail}`);
-        onRefresh();
-      } catch (err) {
-        alert(`⚠️ Erreur d'expédition : ${err.message}`);
-      }
-    };
-
-    return (
-      <div className="py-4 space-y-2 text-xs hover:bg-stone-50/40 px-2 rounded-xl transition-colors">
-        <div className="flex justify-between items-center">
-          <h4 className="font-semibold text-zinc-800">Facture #ATK-00{order.id}</h4>
-          <span className={`px-2.5 py-0.5 rounded-full text-[9px] font-bold uppercase ${order.status === 'SHIPPED' ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700 animate-pulse'}`}>
-            {order.status === 'SHIPPED' ? 'Expédié' : 'À Préparer'}
-          </span>
-        </div>
-        <p className="text-[10px] text-zinc-400 font-light truncate">{order.shipping_address}</p>
-        <p className="font-mono text-zinc-900 font-bold">{(order.total_amount || 0).toFixed(2)} $ CAD</p>
-
-        {order.status !== 'SHIPPED' ? (
-          <form onSubmit={handleShipSubmit} className="flex gap-2 pt-1">
-            <input 
-              type="text" 
-              required
-              placeholder="Code Postes Canada" 
-              value={trackingNumber}
-              onChange={(e) => setTrackingNumber(e.target.value)}
-              className="w-full bg-stone-50 border border-zinc-200 rounded-md px-2 py-1.5 text-[10px] focus:outline-none focus:border-red-600/30"
-            />
-            <button type="submit" className="bg-zinc-950 hover:bg-red-600 text-white px-3 rounded-md text-[10px] uppercase font-bold tracking-wider transition-colors cursor-pointer">OK</button>
-          </form>
-        ) : (
-          <p className="text-[10px] font-mono text-zinc-500 bg-stone-50 p-2 rounded border border-zinc-100">
-            📦 Suivi : <span className="text-red-600 font-semibold">{order.tracking_number}</span>
-          </p>
-        )}
-      </div>
-    );
-  };
   return (
-    <div className="max-w-[92rem] mx-auto px-4 sm:px-6 py-12 font-sans grid grid-cols-1 xl:grid-cols-4 gap-8">
+    <div className="max-w-[92rem] mx-auto px-3 sm:px-6 py-6 md:py-12 font-sans grid grid-cols-1 xl:grid-cols-4 gap-8">
       
       {/* 🛠️ PANNEAU A : LE FORMULAIRE DE CRÉATION (À gauche) */}
-      <div className="xl:col-span-1 bg-white p-6 rounded-2xl border border-zinc-100 shadow-sm h-fit">
+      <div className="xl:col-span-1 bg-white p-4 sm:p-6 rounded-2xl border border-zinc-100 shadow-sm h-fit">
         <h3 className="text-sm font-bold uppercase tracking-wider text-zinc-900 border-b border-zinc-100 pb-3 mb-4">⚒️ Ajouter une confection</h3>
         <form onSubmit={handleProductSubmit} className="space-y-4">
           <div>
@@ -273,7 +275,7 @@ export default function Dashboard() {
               <label className="text-[10px] font-bold uppercase text-zinc-400">Variantes & Stocks</label>
               <button type="button" onClick={handleAddVariant} className="text-[10px] text-red-600 font-bold hover:underline">+ Nouvelle variante</button>
             </div>
-            <div className="space-y-1.5 max-h-32 overflow-y-auto pr-1">
+            <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
               {variants.map((v, index) => (
                 <div key={index} className="grid grid-cols-2 gap-2 bg-stone-50/50 p-2 rounded-xl border border-zinc-100">
                   <input type="text" required value={category === 'sacs' ? v.color : v.size} onChange={e => handleVariantChange(index, category === 'sacs' ? 'color' : 'size', e.target.value)} className="bg-white border border-zinc-200 rounded-md px-2 py-1 text-[11px]" placeholder={category === 'sacs' ? "Noir" : "42"} />
@@ -287,8 +289,8 @@ export default function Dashboard() {
       </div>
 
       {/* 📦 PANNEAU B : LE CATALOGUE CENTRAL DES CRÉATIONS (Au centre) */}
-      <div className="xl:col-span-2 bg-white p-6 rounded-2xl border border-zinc-100 shadow-sm h-fit">
-        <div className="border-b border-zinc-100 pb-3 mb-4 flex justify-between items-center">
+      <div className="xl:col-span-2 bg-white p-4 sm:p-6 rounded-2xl border border-zinc-100 shadow-sm h-fit">
+        <div className="border-b border-zinc-100 pb-3 mb-4 flex flex-wrap gap-2 justify-between items-center">
           <h3 className="text-sm font-bold uppercase tracking-wider text-zinc-900">📦 Catalogue des Souliers & Sacs</h3>
           <button onClick={handlePurgeAllHistory} className="text-[9px] bg-red-50 hover:bg-red-600 text-red-600 hover:text-white border border-red-100 px-2.5 py-1 rounded-md uppercase tracking-wider font-bold transition-all duration-300">💥 Purger Tout</button>
         </div>
@@ -298,11 +300,11 @@ export default function Dashboard() {
         ) : (
           <div className="divide-y divide-zinc-100 max-h-[65vh] overflow-y-auto pr-2">
             {products.map(product => (
-              <div key={product.id} className="py-3 flex items-center justify-between text-xs hover:bg-stone-50/40 px-2 rounded-xl transition-colors">
-                <div className="h-10 w-10 bg-zinc-50 border rounded-lg overflow-hidden flex items-center justify-center p-1"><img src={product.image_url} alt="" className="max-h-full max-w-full object-contain" /></div>
-                <div className="flex-grow pl-3"><h4 className="font-medium text-zinc-800">{product.name}</h4><span className="text-[9px] uppercase tracking-wider text-zinc-400">{product.category}</span></div>
+              <div key={product.id} className="py-3 flex flex-wrap sm:flex-nowrap items-center gap-y-2 text-xs hover:bg-stone-50/40 px-2 rounded-xl transition-colors">
+                <div className="h-12 w-12 shrink-0 bg-zinc-50 border rounded-lg overflow-hidden flex items-center justify-center p-1"><img src={product.image_url} alt="" className="max-h-full max-w-full object-contain" /></div>
+                <div className="flex-1 min-w-0 pl-3"><h4 className="font-medium text-zinc-800 truncate">{product.name}</h4><span className="text-[9px] uppercase tracking-wider text-zinc-400">{product.category}</span></div>
                 
-                <div className="w-36 space-y-0.5 text-right pr-4">
+                <div className="order-last sm:order-none w-full sm:w-36 space-y-0.5 text-right sm:pr-4">
                   {product.variants && product.variants.map(v => (
                     <div key={v.id} className="flex justify-between text-[10px] bg-stone-50/50 px-1.5 py-0.5 rounded border border-zinc-100/50">
                       <span className="text-zinc-400">{product.category === 'sacs' ? v.color : `T:${v.size}`}</span>
@@ -311,8 +313,8 @@ export default function Dashboard() {
                   ))}
                 </div>
 
-                <span className="font-semibold text-zinc-900 pr-4">{product.price_cad.toFixed(2)} $</span>
-                <button onClick={() => handleDeleteProduct(product.id)} className="text-zinc-400 hover:text-red-600 p-2 text-sm cursor-pointer">🗑️</button>
+                <span className="font-semibold text-zinc-900 pr-2 sm:pr-4">{product.price_cad.toFixed(2)} $</span>
+                <button onClick={() => handleDeleteProduct(product.id)} className="text-zinc-400 hover:text-red-600 p-2 text-lg sm:text-sm cursor-pointer" aria-label="Supprimer">🗑️</button>
               </div>
             ))}
           </div>
@@ -320,7 +322,7 @@ export default function Dashboard() {
       </div>
 
       {/* 🚚 PANNEAU C : LE REGISTRE DES EXPÉDITIONS POSTES CANADA (À droite) */}
-      <div className="xl:col-span-1 bg-white p-6 rounded-2xl border border-zinc-100 shadow-sm h-fit">
+      <div className="order-first xl:order-none xl:col-span-1 bg-white p-4 sm:p-6 rounded-2xl border border-zinc-100 shadow-sm h-fit">
         <h3 className="text-sm font-bold uppercase tracking-wider text-zinc-900 border-b border-zinc-100 pb-3 mb-4">🚚 Expéditions & Postes Canada</h3>
         <div className="divide-y divide-zinc-100 max-h-[65vh] overflow-y-auto pr-2">
           {orders.map(order => (

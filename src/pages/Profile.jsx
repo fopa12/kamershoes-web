@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { API_URL } from '../config';
 
 export default function Profile() {
   const [orders, setOrders] = useState([]);
@@ -16,7 +17,7 @@ export default function Profile() {
     
     const fetchOrderHistory = async () => {
       try {
-        const response = await fetch('https://kamershoes-api-8ag6.vercel.app/orders/history', {
+        const response = await fetch(`${API_URL}/orders/history`, {
           headers: { 'Authorization': `Bearer ${token}` }
         });
         if (!response.ok) throw new Error("Échec de la récupération de l'historique.");
@@ -32,17 +33,32 @@ export default function Profile() {
     fetchOrderHistory();
   }, [token]);
 
-  const getStatusColor = (status) => {
-    switch (status) {
-      case 'Livré': return 'bg-emerald-50 text-emerald-700 border-emerald-200';
-      case "Expédié - En cours de livraison": return 'bg-blue-50 text-blue-700 border-blue-200';
-      case "Payé - En préparation à l'Atelier": return 'bg-amber-50 text-amber-700 border-amber-200';
-      default: return 'bg-zinc-50 text-zinc-600 border-zinc-200';
-    }
+  // L'API peut renvoyer le code technique (PAID, SHIPPED...) ou un texte français : on gère les deux
+  const normalizeStatus = (status) => {
+    const s = String(status || '').toUpperCase();
+    if (s.includes('DELIVERED') || s.includes('LIVR')) return 'delivered';
+    if (s.includes('SHIPPED') || s.includes('EXP')) return 'shipped';
+    if (s.includes('PAID') || s.includes('PAY')) return 'paid';
+    if (s.includes('CANCEL') || s.includes('ANNUL')) return 'cancelled';
+    return 'pending';
+  };
+  const STATUS_LABELS = {
+    delivered: 'Livré',
+    shipped: 'Expédié - En cours de livraison',
+    paid: "Payé - En préparation à l'Atelier",
+    cancelled: 'Annulée',
+    pending: 'En attente de paiement',
+  };
+  const STATUS_COLORS = {
+    delivered: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    shipped: 'bg-blue-50 text-blue-700 border-blue-200',
+    paid: 'bg-amber-50 text-amber-700 border-amber-200',
+    cancelled: 'bg-red-50 text-red-700 border-red-200',
+    pending: 'bg-zinc-50 text-zinc-600 border-zinc-200',
   };
 
   return (
-    <div className="max-w-4xl mx-auto px-6 py-12 font-sans">
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6 md:py-12 font-sans">
       <div className="mb-8">
         <h2 className="text-2xl font-light tracking-tight text-zinc-900">Mon Espace Client</h2>
         <p className="text-xs text-zinc-500 font-light mt-1">Suivez vos confections artisanales en route vers le Canada.</p>
@@ -58,34 +74,37 @@ export default function Profile() {
       )}
 
       <div className="space-y-6">
-        {orders.map((order) => (
+        {orders.map((order) => {
+          const st = normalizeStatus(order.status);
+          return (
           <div key={order.id} className="bg-white rounded-xl border border-zinc-100 shadow-sm overflow-hidden">
             {/* Top Bar de la Commande */}
-            <div className="bg-zinc-50 px-6 py-4 border-b border-zinc-100 flex flex-wrap justify-between items-center gap-4">
-              <div className="flex space-x-6 text-xs text-zinc-500 font-light">
+            <div className="bg-zinc-50 px-4 sm:px-6 py-4 border-b border-zinc-100 flex flex-wrap justify-between items-center gap-3">
+              <div className="flex flex-wrap gap-x-6 gap-y-3 text-xs text-zinc-500 font-light">
                 <div><span className="block uppercase tracking-wider text-[10px] font-bold text-zinc-400">Date</span> {new Date(order.created_at).toLocaleDateString('fr-CA')}</div>
-                <div><span className="block uppercase tracking-wider text-[10px] font-bold text-zinc-400">Total</span> <strong className="text-zinc-900 font-medium">{order.total_amount.toFixed(2)} $</strong></div>
+                <div><span className="block uppercase tracking-wider text-[10px] font-bold text-zinc-400">Total</span> <strong className="text-zinc-900 font-medium">{Number(order.total_amount || 0).toFixed(2)} $</strong></div>
                 <div><span className="block uppercase tracking-wider text-[10px] font-bold text-zinc-400">N° Suivi</span> <span className="font-mono text-zinc-900">{order.tracking_number || "Génération en cours"}</span></div>
               </div>
-              <span className={`text-xs px-3 py-1 rounded-full border ${getStatusColor(order.status)}`}>
-                {order.status}
+              <span className={`text-xs px-3 py-1 rounded-full border ${STATUS_COLORS[st]}`}>
+                {STATUS_LABELS[st]}
               </span>
             </div>
 
             {/* Corps du suivi de commande */}
-            <div className="p-6">
+            <div className="p-4 sm:p-6">
               <p className="text-xs text-zinc-400 font-light mb-4">📍 Destination : <span className="text-zinc-700 font-normal">{order.shipping_address} ({order.province_code})</span></p>
               
               {/* Infographie simplifiée de livraison */}
               <div className="relative flex justify-between items-center max-w-md mx-auto py-4">
                 <div className="absolute h-0.5 bg-zinc-200 left-0 right-0 top-1/2 -translate-y-1/2 z-0" />
-                <div className={`w-3 h-3 rounded-full z-10 ${order.status !== 'En attente de paiement' ? 'bg-amber-600' : 'bg-zinc-300'}`} title="Préparation" />
-                <div className={`w-3 h-3 rounded-full z-10 ${order.status === 'Expédié - En cours de livraison' || order.status === 'Livré' ? 'bg-blue-600' : 'bg-zinc-300'}`} title="Transit" />
-                <div className={`w-3 h-3 rounded-full z-10 ${order.status === 'Livré' ? 'bg-emerald-600' : 'bg-zinc-300'}`} title="Livré" />
+                <div className={`w-3 h-3 rounded-full z-10 ${st !== 'pending' && st !== 'cancelled' ? 'bg-amber-600' : 'bg-zinc-300'}`} title="Préparation" />
+                <div className={`w-3 h-3 rounded-full z-10 ${st === 'shipped' || st === 'delivered' ? 'bg-blue-600' : 'bg-zinc-300'}`} title="Transit" />
+                <div className={`w-3 h-3 rounded-full z-10 ${st === 'delivered' ? 'bg-emerald-600' : 'bg-zinc-300'}`} title="Livré" />
               </div>
             </div>
           </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );
