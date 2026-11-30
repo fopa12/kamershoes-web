@@ -198,14 +198,14 @@ export default function Checkout() {
   }
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 max-w-6xl mx-auto py-12 px-6 font-sans">
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 max-w-6xl mx-auto py-6 md:py-12 px-4 sm:px-6 font-sans">
       <div className="bg-white p-8 rounded-2xl border shadow-sm space-y-6">
         <form onSubmit={handleCreateIntent} className="space-y-6">
           <h3 className="text-xl font-medium border-b pb-3">📍 Adresse de Livraison au Canada</h3>
           <input type="text" required disabled={lockedAddress} value={fullName} onChange={(e) => setFullName(e.target.value)} className="w-full border rounded-lg px-4 py-3 text-sm" placeholder="Nom complet" />
           <input type="email" required disabled={lockedAddress} value={email} onChange={(e) => setEmail(e.target.value)} className="w-full border rounded-lg px-4 py-3 text-sm" placeholder="Adresse Courriel" />
           <input type="text" required disabled={lockedAddress} value={address} onChange={(e) => setAddress(e.target.value)} className="w-full border rounded-lg px-4 py-3 text-sm" placeholder="Adresse civique" />
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
             <input type="text" required disabled={lockedAddress} value={city} onChange={(e) => setCity(e.target.value)} className="w-full border rounded-lg px-2 py-3 text-sm" placeholder="Ville" />
             <select disabled={lockedAddress} value={province} onChange={(e) => setProvince(e.target.value)} className="w-full border rounded-lg px-2 py-3 text-sm">
               <option value="ON">Ontario</option>

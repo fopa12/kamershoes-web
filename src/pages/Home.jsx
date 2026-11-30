@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { API_URL } from '../config';
 import ProductSlider from '../components/ProductSlider';
+import ProductGrid from '../components/ProductGrid';
 
 // 🌾 IMPORTATION SÉCURISÉE ET CLOISONNÉE DES 6 PHOTOS DE VOTRE ORDINATEUR
 import imgHero1 from '../assets/hero1.jpg';
@@ -11,7 +12,7 @@ import imgHero4 from '../assets/hero4.jpg';
 import imgHero5 from '../assets/hero5.jpg';
 import imgHero6 from '../assets/hero6.jpg';
 
-export default function Home() {
+export default function Home({ onCartOpen }) {
   const [homeSearch, setHomeSearch] = useState('');
   const [products, setProducts] = useState([]);
   const [currentBgIdx, setCurrentBgIdx] = useState(0); // ⚡ Indice réactif pour l'image de fond active
@@ -55,7 +56,7 @@ export default function Home() {
     <div className="min-h-screen font-sans flex flex-col justify-between overflow-x-hidden bg-transparent">
       
       {/* 🌟 LUXURY CANADIAN HERO SECTION WITH INTEGRATED BACKGROUND SLIDER */}
-      <div className="relative flex-grow flex flex-col justify-center items-center text-center px-6 py-32 overflow-hidden min-h-[80vh]">
+      <div className="relative flex-grow flex flex-col justify-center items-center text-center px-4 sm:px-6 py-16 md:py-32 overflow-hidden min-h-[70vh] md:min-h-[80vh]">
         
         {/* A) Les 6 Images de fond locales défilant en fondu croisé fluide (Fade Transition) */}
         {backgroundImages.map((imgUrl, idx) => (
@@ -76,7 +77,7 @@ export default function Home() {
           <span className="text-white font-medium tracking-widest text-[10px] uppercase bg-black/30 dark:bg-stone-900/60 px-4 py-1.5 rounded-full border border-white/10 dark:border-stone-800 backdrop-blur-md">
             kamershoes Canada 🍁
           </span>
-          <h1 className="text-4xl md:text-6xl font-serif italic text-white mt-6 mb-6 tracking-wide drop-shadow-md">
+          <h1 className="text-3xl sm:text-4xl md:text-6xl font-serif italic text-white mt-6 mb-5 md:mb-6 tracking-wide drop-shadow-md">
             Maison du Mocassin & Haute Maroquinerie
           </h1>
           <p className="text-zinc-200 dark:text-stone-300 font-light max-w-lg mx-auto mb-10 text-sm md:text-base leading-relaxed drop-shadow-sm">
@@ -92,8 +93,8 @@ export default function Home() {
               type="text"
               value={homeSearch}
               onChange={(e) => setHomeSearch(e.target.value)}
-              placeholder="Que cherchez-vous à l'Atelier ? (ex: Croco, Noir...) 🍁"
-              className="w-full bg-white/15 dark:bg-stone-900/40 border border-white/20 dark:border-stone-800 text-white focus:border-red-500/50 rounded-xl pl-10 pr-24 py-4 text-xs tracking-wide focus:outline-none transition-all placeholder-zinc-300 backdrop-blur-md shadow-lg group-hover:border-white/30"
+              placeholder="Que cherchez-vous ? (ex: Croco, Noir…)"
+              className="w-full bg-white/15 dark:bg-stone-900/40 border border-white/20 dark:border-stone-800 text-white focus:border-red-500/50 rounded-xl pl-10 pr-24 py-4 text-base md:text-xs tracking-wide focus:outline-none transition-all placeholder-zinc-300 backdrop-blur-md shadow-lg group-hover:border-white/30"
             />
             <button
               type="submit"
@@ -105,7 +106,7 @@ export default function Home() {
 
           <Link 
             to="/catalog" 
-            className="bg-white hover:bg-red-600 hover:text-white text-zinc-950 font-semibold text-xs uppercase tracking-wider px-10 py-4 rounded-xl transition-all shadow-md hover:shadow-xl active:scale-98 cursor-pointer inline-block"
+            className="bg-white hover:bg-red-600 hover:text-white text-zinc-950 font-semibold text-xs uppercase tracking-wider px-8 sm:px-10 py-4 rounded-xl transition-all shadow-md hover:shadow-xl active:scale-98 cursor-pointer inline-block"
           >
             Visiter la Boutique
           </Link>
@@ -113,7 +114,7 @@ export default function Home() {
       </div>
 
       {/* 🧭 CARROUSEL DÉFILANT AUTOMATIQUE ET INFINI */}
-      <div className="w-full py-16 border-t border-zinc-200/40 dark:border-stone-900 bg-transparent">
+      <div className="w-full py-10 md:py-16 border-t border-zinc-200/40 dark:border-stone-900 bg-transparent">
         <div className="text-center mb-10">
           <h3 className="text-sm font-medium uppercase tracking-[0.2em] text-zinc-400 dark:text-stone-500">Nos Univers de Prestige</h3>
           <div className="h-[1px] w-6 bg-red-600 mx-auto mt-3"></div>
@@ -122,6 +123,22 @@ export default function Home() {
         {/* 🔄 BANDEAU DE DÉFILEMENT : se met en pause au survol, flèches au survol, balayage tactile */}
         <ProductSlider products={products} getHref={() => '/catalog'} />
       </div>
+
+      {/* 🧱 DERNIÈRES CRÉATIONS : grille de cartes de taille identique (touchez une photo pour l'aperçu rapide) */}
+      {products.length > 0 && (
+        <section className="mx-auto w-full max-w-[1600px] px-3 sm:px-6 py-10 md:py-16 border-t border-zinc-200/40 dark:border-stone-900">
+          <div className="text-center mb-8">
+            <h3 className="text-sm font-medium uppercase tracking-[0.2em] text-zinc-400 dark:text-stone-500">Dernières créations</h3>
+            <div className="h-[1px] w-6 bg-red-600 mx-auto mt-3"></div>
+          </div>
+          <ProductGrid products={products.slice(0, 10)} onCartOpen={onCartOpen} />
+          <div className="text-center mt-8">
+            <Link to="/catalog" className="inline-block rounded-full border border-zinc-300 dark:border-stone-700 px-8 py-3 text-xs font-bold uppercase tracking-wider hover:border-zinc-950 dark:hover:border-stone-100 transition-colors">
+              Voir toute la boutique
+            </Link>
+          </div>
+        </section>
+      )}
 
     </div>
   );

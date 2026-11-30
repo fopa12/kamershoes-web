@@ -163,7 +163,7 @@ export default function App() {
         <Navbar onCartOpen={openCart} isDark={darkMode} onToggleDark={() => setDarkMode((d) => !d)} />
         <main>
           <Routes>
-            <Route path="/" element={<Home />} />
+            <Route path="/" element={<Home onCartOpen={openCart} />} />
             <Route path="/catalog" element={<Catalog onCartOpen={openCart} />} />
             <Route path="/favorites" element={<Favorites onCartOpen={openCart} />} />
             <Route path="/checkout" element={<Checkout />} />

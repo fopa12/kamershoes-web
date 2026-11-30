@@ -4,7 +4,6 @@ import { Link } from 'react-router-dom';
 
 const SPEED_PX_PER_FRAME = 0.6; // vitesse du défilement (≈ 36 px par seconde) : augmentez pour aller plus vite
 const MIN_ITEMS = 8;            // nombre minimal de cartes dans un « tour » (garantit une boucle continue)
-const CARD_STEP = 288;          // largeur d'une carte (w-64 = 256 px) + espace entre cartes (gap-8 = 32 px)
 
 // Image de remplacement si la photo d'un produit ne se charge pas (évite aussi une boucle d'erreurs)
 const PLACEHOLDER_IMAGE =
@@ -84,7 +83,11 @@ export default function ProductSlider({ products = [], getHref }) {
     const el = trackRef.current;
     if (!el) return;
     pauseUntilRef.current = performance.now() + 1200; // laisse l'animation des flèches se terminer
-    el.scrollBy({ left: direction * CARD_STEP, behavior: 'smooth' });
+    // pas = largeur réelle d'une carte + espace (varie entre téléphone et ordinateur)
+    const first = el.firstElementChild;
+    const gap = parseFloat(getComputedStyle(el).columnGap) || 0;
+    const step = first ? first.getBoundingClientRect().width + gap : 200;
+    el.scrollBy({ left: direction * step, behavior: 'smooth' });
   };
 
   if (products.length === 0) return null;
@@ -117,7 +120,7 @@ export default function ProductSlider({ products = [], getHref }) {
 
       <div
         ref={trackRef}
-        className="product-slider-track flex gap-8 overflow-x-auto py-4 px-2"
+        className="product-slider-track flex gap-3 sm:gap-8 overflow-x-auto py-4 px-2"
         style={{ maskImage: FADE_MASK, WebkitMaskImage: FADE_MASK }}
         role="list"
         aria-label="Nos créations"
@@ -128,15 +131,15 @@ export default function ProductSlider({ products = [], getHref }) {
           const href = getHref ? getHref(product) : null;
 
           const card = (
-            <div className="group/card w-64 bg-white dark:bg-stone-900 border border-zinc-100 dark:border-stone-800 rounded-2xl overflow-hidden shadow-sm hover:shadow-xl hover:border-red-600/10 dark:hover:border-red-500/10 transition-all duration-500">
-              {/* Cadre d'exposition 4/3 : object-contain pour montrer la pièce en entier */}
-              <div className="relative aspect-[4/3] w-full bg-stone-50/40 dark:bg-stone-950/20 flex items-center justify-center overflow-hidden border-b border-zinc-100/60 dark:border-stone-800 p-4">
+            <div className="group/card w-40 sm:w-64 bg-white dark:bg-stone-900 border border-zinc-100 dark:border-stone-800 rounded-2xl overflow-hidden shadow-sm hover:shadow-xl hover:border-red-600/10 dark:hover:border-red-500/10 transition-all duration-500">
+              {/* Cadre d'exposition 4/5 identique partout (object-cover) */}
+              <div className="relative aspect-[4/5] w-full bg-stone-50/40 dark:bg-stone-950/20 overflow-hidden border-b border-zinc-100/60 dark:border-stone-800">
                 <img
                   src={product.image_url}
                   alt={isCopy ? '' : product.name}
                   loading="lazy"
                   draggable={false}
-                  className="h-full w-full object-contain group-hover/card:scale-105 transition-transform duration-700 ease-out"
+                  className="absolute inset-0 h-full w-full object-cover group-hover/card:scale-105 transition-transform duration-700 ease-out"
                   onError={(e) => {
                     e.currentTarget.onerror = null; // une seule tentative : évite une boucle d'erreurs
                     e.currentTarget.src = PLACEHOLDER_IMAGE;
