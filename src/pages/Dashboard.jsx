@@ -79,6 +79,181 @@ function OrderShippingRow({ order, token, onRefresh }) {
 // Nombre maximal de photos par article (la première est la photo principale)
 const MAX_PHOTOS = 6;
 
+// ✏️ FENÊTRE DE MODIFICATION D'UN ARTICLE (nom, prix, description, matière, origine, photos)
+function EditProductModal({ product, token, onClose, onSaved }) {
+  const [name, setName] = useState(product.name || '');
+  const [description, setDescription] = useState(product.description || '');
+  const [priceCad, setPriceCad] = useState(String(product.price_cad ?? ''));
+  const [material, setMaterial] = useState(product.material || '');
+  const [origin, setOrigin] = useState(product.origin || '');
+  const [photos, setPhotos] = useState(
+    [product.image_url, ...(Array.isArray(product.gallery) ? product.gallery : [])].filter(Boolean)
+  );
+  const [uploading, setUploading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  // Échap ferme la fenêtre ; la page derrière ne défile plus
+  useEffect(() => {
+    const onKey = (event) => {
+      if (event.key === 'Escape' && !saving) onClose();
+    };
+    document.addEventListener('keydown', onKey);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [onClose, saving]);
+
+  const handleUpload = async (e) => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = '';
+    if (files.length === 0) return;
+    const room = MAX_PHOTOS - photos.length;
+    if (room <= 0) {
+      setError(`Maximum ${MAX_PHOTOS} photos par article.`);
+      return;
+    }
+    setUploading(true);
+    setError('');
+    const uploaded = [];
+    try {
+      for (const file of files.slice(0, room)) {
+        const formData = new FormData();
+        formData.append('file', file);
+        const response = await fetch(`${API_URL}/uploads/image`, {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${token}` },
+          body: formData
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.detail || "Échec de l'envoi de l'image.");
+        uploaded.push(data.image_url);
+      }
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      if (uploaded.length > 0) setPhotos((previous) => [...previous, ...uploaded]);
+      setUploading(false);
+    }
+  };
+
+  const removePhoto = (index) => setPhotos((previous) => previous.filter((_, i) => i !== index));
+  const makeMain = (index) => setPhotos((previous) => [previous[index], ...previous.filter((_, i) => i !== index)]);
+
+  const handleSave = async (e) => {
+    e.preventDefault();
+    setError('');
+    const price = parseFloat(priceCad);
+    if (!name.trim()) return setError('Le nom ne peut pas être vide.');
+    if (!Number.isFinite(price) || price <= 0) return setError('Le prix doit être supérieur à zéro.');
+    if (photos.length === 0) return setError('Gardez au moins une photo (la photo principale).');
+
+    setSaving(true);
+    try {
+      const response = await fetch(`${API_URL}/products/${product.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        body: JSON.stringify({
+          name: name.trim(),
+          description: description.trim(),
+          price_cad: price,
+          image_url: photos[0],
+          gallery: photos.slice(1),
+          material: material.trim(),
+          origin: origin.trim(),
+        }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(typeof data.detail === 'string' ? data.detail : 'Échec de la modification.');
+      }
+      onSaved();
+    } catch (err) {
+      setError(err.message);
+      setSaving(false);
+    }
+  };
+
+  const field = 'w-full bg-stone-50/50 border border-zinc-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-red-600/30';
+  const label = 'block text-[10px] font-bold text-zinc-400 uppercase mb-1';
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-center"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget && !saving) onClose();
+      }}
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Modifier ${product.name}`}
+    >
+      <form
+        onSubmit={handleSave}
+        className="max-h-[92dvh] w-full max-w-lg space-y-4 overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl sm:p-6"
+      >
+        <div className="flex items-center justify-between border-b border-zinc-100 pb-3">
+          <h3 className="text-sm font-bold uppercase tracking-wider text-zinc-900">✏️ Modifier la confection</h3>
+          <button type="button" onClick={onClose} disabled={saving} aria-label="Fermer" className="flex h-8 w-8 items-center justify-center rounded-full text-zinc-500 hover:bg-stone-100">✕</button>
+        </div>
+
+        {error && <div className="rounded-lg border border-red-100 bg-red-50 p-3 text-xs text-red-600">⚠️ {error}</div>}
+
+        <div>
+          <label className={label}>Nom du modèle</label>
+          <input type="text" required value={name} onChange={(e) => setName(e.target.value)} className={field} />
+        </div>
+        <div>
+          <label className={label}>Description</label>
+          <textarea value={description} onChange={(e) => setDescription(e.target.value)} className={`${field} h-20`} />
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div>
+            <label className={label}>Prix (CAD)</label>
+            <input type="number" step="0.01" min="0.01" required value={priceCad} onChange={(e) => setPriceCad(e.target.value)} className={field} />
+          </div>
+          <div>
+            <label className={label}>Matière</label>
+            <input type="text" value={material} onChange={(e) => setMaterial(e.target.value)} className={field} placeholder="Cuir pleine fleur" />
+          </div>
+          <div>
+            <label className={label}>Origine</label>
+            <input type="text" value={origin} onChange={(e) => setOrigin(e.target.value)} className={field} placeholder="Douala, Cameroun" />
+          </div>
+        </div>
+
+        <div>
+          <label className={label}>Photos ({photos.length}/{MAX_PHOTOS})</label>
+          <input type="file" accept="image/*" multiple disabled={uploading || saving || photos.length >= MAX_PHOTOS} onChange={handleUpload} className="w-full text-[10px] text-zinc-400" />
+          {uploading && <p className="mt-1 animate-pulse text-[10px] text-zinc-400">Envoi en cours…</p>}
+          <div className="mt-2 grid grid-cols-3 gap-2">
+            {photos.map((url, index) => (
+              <div key={url} className="relative aspect-[4/5] overflow-hidden rounded-lg border border-zinc-200 bg-stone-50">
+                <img src={url} alt="" className="h-full w-full object-cover" />
+                {index === 0 ? (
+                  <span className="absolute left-1 top-1 rounded bg-zinc-950 px-1.5 py-0.5 text-[8px] font-bold uppercase text-white">Principale</span>
+                ) : (
+                  <button type="button" onClick={() => makeMain(index)} className="absolute left-1 top-1 rounded bg-white/90 px-1.5 py-0.5 text-[8px] font-bold uppercase text-zinc-800">★ Principale</button>
+                )}
+                <button type="button" onClick={() => removePhoto(index)} aria-label="Retirer la photo" className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-white/90 text-xs text-red-600">✕</button>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex gap-2 pt-1">
+          <button type="button" onClick={onClose} disabled={saving} className="flex-1 rounded-xl border border-zinc-200 py-3 text-xs font-bold uppercase tracking-wider text-zinc-600">Annuler</button>
+          <button type="submit" disabled={saving || uploading} className="flex-1 rounded-xl bg-zinc-950 py-3 text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-red-600 disabled:opacity-50">
+            {saving ? 'Enregistrement…' : 'Enregistrer'}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
 export default function Dashboard() {
   const [products, setProducts] = useState([]);
   const [orders, setOrders] = useState([]); // 🧾 État réactif pour stocker le registre logistique
@@ -96,6 +271,7 @@ export default function Dashboard() {
   const [uploading, setUploading] = useState(false);
   const [variants, setVariants] = useState([{ size: 42, color: '', stock: 5 }]);
 
+  const [editing, setEditing] = useState(null); // article en cours de modification
   const navigate = useNavigate();
   const token = localStorage.getItem('token');
 
@@ -363,6 +539,7 @@ export default function Dashboard() {
                 </div>
 
                 <span className="font-semibold text-zinc-900 pr-2 sm:pr-4">{product.price_cad.toFixed(2)} $</span>
+                <button onClick={() => setEditing(product)} className="text-zinc-400 hover:text-zinc-900 p-2 text-lg sm:text-sm cursor-pointer" aria-label="Modifier">✏️</button>
                 <button onClick={() => handleDeleteProduct(product.id)} className="text-zinc-400 hover:text-red-600 p-2 text-lg sm:text-sm cursor-pointer" aria-label="Supprimer">🗑️</button>
               </div>
             ))}
@@ -385,6 +562,18 @@ export default function Dashboard() {
         </div>
       </div>
 
+
+      {editing && (
+        <EditProductModal
+          product={editing}
+          token={token}
+          onClose={() => setEditing(null)}
+          onSaved={() => {
+            setEditing(null);
+            fetchAdminData();
+          }}
+        />
+      )}
     </div>
   );
 }
