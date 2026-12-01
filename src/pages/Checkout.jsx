@@ -92,7 +92,7 @@ export default function Checkout() {
     if (cartItems.length === 0) return;
     const fetchTaxes = async () => {
       try {
-        const response = await fetch(`${API_URL}/orders/estimate-tax`, {
+        const response = await fetch(`${API_URL}/payments/quote`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -264,12 +264,19 @@ export default function Checkout() {
           <div className="pt-4 border-t space-y-2 text-xs text-zinc-400 uppercase tracking-wider">
             <div className="flex justify-between">
               <span>Sous-total :</span>
-              <span className="font-mono text-zinc-800">{(taxSummary.subtotal || 0).toFixed(2)} $</span>
+              <span className="font-mono text-zinc-800">{(taxSummary.items_subtotal || 0).toFixed(2)} $</span>
+            </div>
+            <div className="flex justify-between">
+              <span>Livraison (Postes Canada) :</span>
+              <span className="font-mono text-zinc-800">{(taxSummary.shipping || 0).toFixed(2)} $</span>
             </div>
             <div className="flex justify-between text-red-600 font-medium">
-              <span>Taxes ({province}) :</span>
+              <span>Taxes sur articles et livraison ({province}) :</span>
               <span className="font-mono">{(taxSummary.tax_amount || 0).toFixed(2)} $</span>
             </div>
+            <p className="normal-case tracking-normal text-[11px] leading-snug text-zinc-400">
+              Livraison à tarif fixe partout au Canada, avec suivi.
+            </p>
             <div className="flex justify-between text-sm text-zinc-950 font-bold pt-2 border-t border-dashed">
               <span>Montant Global (CAD) :</span>
               <span className="font-mono text-base text-red-600">{(taxSummary.total_with_tax || 0).toFixed(2)} $</span>
