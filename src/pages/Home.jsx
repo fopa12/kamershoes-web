@@ -28,6 +28,7 @@ const ATELIER_PHOTOS = [
   { name: 'atelier9', title: "Dans l'atelier", text: '' },
   { name: 'atelier10', title: "Dans l'atelier", text: '' },
   { name: 'atelier11', title: "Dans l'atelier", text: '' },
+   { name: 'atelier12', title: "Dans l'atelier", text: '' },
 ];
 const PHOTO_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp'];
 
