@@ -27,6 +27,21 @@ export default function ProductCard({ product, isFavorite, onOpen, onQuickAdd, o
           }}
         />
 
+        {/* Deuxième photo qui apparaît au survol (ordinateur) */}
+        {Array.isArray(product.gallery) && product.gallery[0] && (
+          <img
+            src={optimizeImage(product.gallery[0], 600)}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            draggable={false}
+            className={`pointer-events-none absolute inset-0 hidden h-full w-full ${IMAGE_FIT} opacity-0 transition-opacity duration-500 group-hover/card:opacity-100 md:block`}
+            onError={(e) => {
+              e.currentTarget.style.display = 'none';
+            }}
+          />
+        )}
+
         {/* Toute la photo est cliquable : ouvre l'aperçu rapide */}
         <button
           type="button"

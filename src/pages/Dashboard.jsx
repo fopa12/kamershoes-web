@@ -76,6 +76,9 @@ function OrderShippingRow({ order, token, onRefresh }) {
   );
 }
 
+// Nombre maximal de photos par article (la première est la photo principale)
+const MAX_PHOTOS = 6;
+
 export default function Dashboard() {
   const [products, setProducts] = useState([]);
   const [orders, setOrders] = useState([]); // 🧾 État réactif pour stocker le registre logistique
@@ -87,7 +90,9 @@ export default function Dashboard() {
   const [description, setDescription] = useState('');
   const [priceCad, setPriceCad] = useState('');
   const [category, setCategory] = useState('chaussures');
-  const [imageUrl, setImageUrl] = useState('');
+  const [photos, setPhotos] = useState([]); // adresses des photos envoyées ; la première = photo principale
+  const [material, setMaterial] = useState('');
+  const [origin, setOrigin] = useState('Fait main à Douala, Cameroun');
   const [uploading, setUploading] = useState(false);
   const [variants, setVariants] = useState([{ size: 42, color: '', stock: 5 }]);
 
@@ -161,31 +166,45 @@ export default function Dashboard() {
       alert(`⚠️ Erreur : ${err.message}`);
     }
   };
-  // Synchronisation Cloud Storage : Envoi de la photo de votre chaussure/sac sur Cloudinary
+  // Synchronisation Cloud Storage : envoi d'une ou plusieurs photos sur Cloudinary
   const handleImageUpload = async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
+    const files = Array.from(e.target.files || []);
+    e.target.value = ''; // permet de choisir de nouveau le même fichier
+    if (files.length === 0) return;
+
+    const room = MAX_PHOTOS - photos.length;
+    if (room <= 0) {
+      alert(`Maximum ${MAX_PHOTOS} photos par article.`);
+      return;
+    }
 
     setUploading(true);
-    const formData = new FormData();
-    formData.append('file', file);
-
+    const uploaded = [];
     try {
-      const response = await fetch(`${API_URL}/uploads/image`, {
-        method: 'POST',
-        headers: { 'Authorization': `Bearer ${token}` },
-        body: formData
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.detail || "Échec de l'envoi de l'image.");
-      setImageUrl(data.image_url);
-      alert('📸 Photo synchronisée avec le Cloud Cloudinary !');
+      for (const file of files.slice(0, room)) {
+        const formData = new FormData();
+        formData.append('file', file);
+        const response = await fetch(`${API_URL}/uploads/image`, {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${token}` },
+          body: formData
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.detail || "Échec de l'envoi de l'image.");
+        uploaded.push(data.image_url);
+      }
+      if (files.length > room) alert(`Seules ${room} photo(s) ont été ajoutées (maximum ${MAX_PHOTOS}).`);
     } catch (err) {
       alert(`⚠️ Erreur image : ${err.message}`);
     } finally {
+      if (uploaded.length > 0) setPhotos((previous) => [...previous, ...uploaded]);
       setUploading(false);
     }
   };
+
+  const removePhoto = (index) => setPhotos((previous) => previous.filter((_, i) => i !== index));
+  const makeMainPhoto = (index) =>
+    setPhotos((previous) => [previous[index], ...previous.filter((_, i) => i !== index)]);
 
   const handleAddVariant = () => {
     setVariants([...variants, { size: category === 'sacs' ? '' : 42, color: '', stock: 5 }]);
@@ -218,7 +237,10 @@ export default function Dashboard() {
           name,
           description,
           price_cad: parseFloat(priceCad),
-          image_url: imageUrl || 'https://unsplash.com',
+          image_url: photos[0] || 'https://unsplash.com',
+          gallery: photos.slice(1),
+          material: material.trim(),
+          origin: origin.trim(),
           category,
           is_active: true,
           variants: formattedVariants
@@ -229,7 +251,7 @@ export default function Dashboard() {
       if (!response.ok) throw new Error(data.detail || "Erreur de création de l'article.");
 
       alert('🎉 Nouvelle confection ajoutée au catalogue canadien !');
-      setName(''); setDescription(''); setPriceCad(''); setImageUrl('');
+      setName(''); setDescription(''); setPriceCad(''); setPhotos([]); setMaterial('');
       setVariants([{ size: 42, color: '', stock: 5 }]);
       fetchAdminData(); 
     } catch (err) {
@@ -266,9 +288,36 @@ export default function Dashboard() {
               </select>
             </div>
           </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-1 gap-2">
+            <div>
+              <label className="block text-[10px] font-bold text-zinc-400 uppercase mb-1">Matière</label>
+              <input type="text" value={material} onChange={e => setMaterial(e.target.value)} className="w-full bg-stone-50/50 border border-zinc-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-red-600/30" placeholder="100 % cuir véritable pleine fleur" />
+            </div>
+            <div>
+              <label className="block text-[10px] font-bold text-zinc-400 uppercase mb-1">Origine</label>
+              <input type="text" value={origin} onChange={e => setOrigin(e.target.value)} className="w-full bg-stone-50/50 border border-zinc-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-red-600/30" placeholder="Fait main à Douala, Cameroun" />
+            </div>
+          </div>
           <div>
-            <label className="block text-[10px] font-bold text-zinc-400 uppercase mb-1">Photo de la pièce</label>
-            <input type="file" onChange={handleImageUpload} className="w-full text-[10px] text-zinc-400" />
+            <label className="block text-[10px] font-bold text-zinc-400 uppercase mb-1">Photos de la pièce ({photos.length}/{MAX_PHOTOS})</label>
+            <input type="file" accept="image/*" multiple disabled={uploading || photos.length >= MAX_PHOTOS} onChange={handleImageUpload} className="w-full text-[10px] text-zinc-400" />
+            {uploading && <p className="mt-1 text-[10px] text-zinc-400 animate-pulse">Envoi en cours…</p>}
+            {photos.length > 0 && (
+              <div className="mt-2 grid grid-cols-3 gap-2">
+                {photos.map((url, index) => (
+                  <div key={url} className="relative aspect-[4/5] overflow-hidden rounded-lg border border-zinc-200 bg-stone-50">
+                    <img src={url} alt="" className="h-full w-full object-cover" />
+                    {index === 0 ? (
+                      <span className="absolute left-1 top-1 rounded bg-zinc-950 px-1.5 py-0.5 text-[8px] font-bold uppercase text-white">Principale</span>
+                    ) : (
+                      <button type="button" onClick={() => makeMainPhoto(index)} className="absolute left-1 top-1 rounded bg-white/90 px-1.5 py-0.5 text-[8px] font-bold uppercase text-zinc-800">★ Principale</button>
+                    )}
+                    <button type="button" onClick={() => removePhoto(index)} aria-label="Retirer la photo" className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-white/90 text-xs text-red-600">✕</button>
+                  </div>
+                ))}
+              </div>
+            )}
+            <p className="mt-1 text-[10px] text-zinc-400">Conseil : 4 photos sur fond clair (face, côté, dessous, détail du cuir).</p>
           </div>
           <div className="pt-2">
             <div className="flex justify-between items-center mb-1">

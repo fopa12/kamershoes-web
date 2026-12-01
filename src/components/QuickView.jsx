@@ -28,6 +28,11 @@ export default function QuickView({ product, onClose, onAddToCart, isFavorite, o
   const soldOut = !variants.some((variant) => variant.stock > 0);
   const price = Number(product.price_cad || 0).toFixed(2);
 
+  // Galerie : photo principale + photos supplémentaires
+  const images = [product.image_url, ...(Array.isArray(product.gallery) ? product.gallery : [])].filter(Boolean);
+  const [photoIndex, setPhotoIndex] = useState(0);
+  const currentImage = images[Math.min(photoIndex, images.length - 1)] || product.image_url;
+
   // Échap ferme la fenêtre ; la page derrière ne défile plus pendant l'aperçu
   useEffect(() => {
     const onKey = (event) => {
@@ -64,16 +69,34 @@ export default function QuickView({ product, onClose, onAddToCart, isFavorite, o
           <CloseIcon size={18} />
         </button>
 
-        <div className="relative aspect-[4/3] bg-stone-100 dark:bg-stone-800 md:aspect-auto md:min-h-[520px]">
-          <img
-            src={optimizeImage(product.image_url, 1000)}
-            alt={product.name}
-            className="absolute inset-0 h-full w-full object-cover"
-            onError={(e) => {
-              e.currentTarget.onerror = null;
-              e.currentTarget.src = PLACEHOLDER_IMAGE;
-            }}
-          />
+        <div className="flex flex-col bg-stone-100 dark:bg-stone-800">
+          <div className="relative aspect-[4/3] md:aspect-auto md:min-h-[480px] md:flex-1">
+            <img
+              src={optimizeImage(currentImage, 1000)}
+              alt={product.name}
+              className="absolute inset-0 h-full w-full object-cover"
+              onError={(e) => {
+                e.currentTarget.onerror = null;
+                e.currentTarget.src = PLACEHOLDER_IMAGE;
+              }}
+            />
+          </div>
+          {images.length > 1 && (
+            <div className="flex gap-2 overflow-x-auto p-2 [scrollbar-width:none]">
+              {images.map((url, index) => (
+                <button
+                  key={`${url}-${index}`}
+                  type="button"
+                  onClick={() => setPhotoIndex(index)}
+                  aria-label={`Photo ${index + 1}`}
+                  aria-current={index === photoIndex}
+                  className={`relative h-16 w-14 shrink-0 overflow-hidden rounded-lg border-2 ${index === photoIndex ? 'border-zinc-950 dark:border-stone-100' : 'border-transparent opacity-70'}`}
+                >
+                  <img src={optimizeImage(url, 150)} alt="" className="h-full w-full object-cover" loading="lazy" />
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="flex flex-col gap-5 p-5 md:p-8">
@@ -89,6 +112,13 @@ export default function QuickView({ product, onClose, onAddToCart, isFavorite, o
 
           {product.description && (
             <p className="whitespace-pre-line text-sm leading-relaxed text-zinc-600 dark:text-stone-400">{product.description}</p>
+          )}
+
+          {(product.material || product.origin) && (
+            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-xs">
+              {product.material && (<><dt className="font-semibold text-zinc-500 dark:text-stone-400">Matière</dt><dd className="text-zinc-800 dark:text-stone-200">{product.material}</dd></>)}
+              {product.origin && (<><dt className="font-semibold text-zinc-500 dark:text-stone-400">Origine</dt><dd className="text-zinc-800 dark:text-stone-200">{product.origin}</dd></>)}
+            </dl>
           )}
 
           {variants.length > 0 && (
