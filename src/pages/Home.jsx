@@ -12,6 +12,50 @@ import imgHero4 from '../assets/hero4.jpg';
 import imgHero5 from '../assets/hero5.jpg';
 import imgHero6 from '../assets/hero6.jpg';
 
+// 🧵 PHOTOS DE L'ATELIER
+// Placez vos photos dans frontend/public/atelier/ en les nommant atelier1, atelier2, atelier3, ... (.jpg, .jpeg, .png ou .webp).
+// Pour en ajouter une, ajoutez simplement une ligne dans cette liste avec le nom du fichier SANS extension.
+// Une ligne sans photo correspondante n'est pas affichée. Le texte est facultatif.
+const ATELIER_PHOTOS = [
+  { name: 'atelier1', title: 'La découpe', text: 'Le cuir est choisi puis découpé à la main, pièce par pièce.' },
+  { name: 'atelier2', title: 'La couture', text: 'Chaque article est assemblé et cousu dans notre atelier de Douala.' },
+  { name: 'atelier3', title: 'Les finitions', text: "Polissage, teinture et contrôle final avant l'envoi au Canada." },
+  { name: 'atelier4', title: "Dans l'atelier", text: '' },
+  { name: 'atelier5', title: "Dans l'atelier", text: '' },
+  { name: 'atelier6', title: "Dans l'atelier", text: '' },
+  { name: 'atelier7', title: "Dans l'atelier", text: '' },
+  { name: 'atelier8', title: "Dans l'atelier", text: '' },
+  { name: 'atelier9', title: "Dans l'atelier", text: '' },
+  { name: 'atelier10', title: "Dans l'atelier", text: '' },
+  { name: 'atelier11', title: "Dans l'atelier", text: '' },
+];
+const PHOTO_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp'];
+
+// Essaie chaque extension à tour de rôle ; si aucune ne marche, la carte disparaît
+function AtelierCard({ item }) {
+  const [extIndex, setExtIndex] = useState(0);
+  if (extIndex >= PHOTO_EXTENSIONS.length) return null;
+  return (
+    <article className="overflow-hidden rounded-2xl border border-zinc-100 dark:border-stone-800 bg-white dark:bg-stone-900">
+      <div className="relative aspect-[4/3] bg-stone-100 dark:bg-stone-800">
+        <img
+          src={`/atelier/${item.name}.${PHOTO_EXTENSIONS[extIndex]}`}
+          alt={item.title}
+          loading="lazy"
+          onError={() => setExtIndex((i) => i + 1)}
+          className="absolute inset-0 h-full w-full object-cover"
+        />
+      </div>
+      {(item.title || item.text) && (
+        <div className="p-3 sm:p-4">
+          {item.title && <h4 className="text-sm font-semibold text-zinc-900 dark:text-stone-100">{item.title}</h4>}
+          {item.text && <p className="mt-1 text-xs leading-relaxed text-zinc-500 dark:text-stone-400">{item.text}</p>}
+        </div>
+      )}
+    </article>
+  );
+}
+
 export default function Home({ onCartOpen }) {
   const [homeSearch, setHomeSearch] = useState('');
   const [products, setProducts] = useState([]);
@@ -123,6 +167,22 @@ export default function Home({ onCartOpen }) {
         {/* 🔄 BANDEAU DE DÉFILEMENT : se met en pause au survol, flèches au survol, balayage tactile */}
         <ProductSlider products={products} getHref={() => '/catalog'} />
       </div>
+
+      {/* 🧵 NOTRE SAVOIR-FAIRE : l'histoire de l'atelier */}
+      <section className="mx-auto w-full max-w-5xl px-4 sm:px-6 py-10 md:py-16 border-t border-zinc-200/40 dark:border-stone-900">
+        <div className="text-center mb-8">
+          <h3 className="text-sm font-medium uppercase tracking-[0.2em] text-zinc-400 dark:text-stone-500">Notre savoir-faire</h3>
+          <div className="h-[1px] w-6 bg-red-600 mx-auto mt-3"></div>
+          <p className="mx-auto mt-6 max-w-xl text-sm md:text-base font-light leading-relaxed text-zinc-600 dark:text-stone-300">
+            Nos mocassins, babouches et sacs sont faits main à Douala, au Cameroun, en cuir véritable, puis expédiés au Canada.
+          </p>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+          {ATELIER_PHOTOS.map((item) => (
+            <AtelierCard key={item.name} item={item} />
+          ))}
+        </div>
+      </section>
 
       {/* 🧱 DERNIÈRES CRÉATIONS : grille de cartes de taille identique (touchez une photo pour l'aperçu rapide) */}
       {products.length > 0 && (

@@ -2,12 +2,16 @@
 import React, { useEffect, useState } from 'react';
 import { HeartIcon, ShareIcon, CloseIcon } from './Icons';
 import { PLACEHOLDER_IMAGE, optimizeImage } from '../utils/images';
+import { SIZE_TABLE, formatSize } from '../utils/sizes';
 
 const CATEGORY_LABELS = { chaussures: 'Mocassins', babouches: 'Babouches', sacs: 'Sacs de luxe' };
 
-const variantLabel = (variant) => {
+const variantLabel = (variant, category) => {
   const parts = [];
-  if (variant.size !== null && variant.size !== undefined && variant.size !== '') parts.push(`T${variant.size}`);
+  if (variant.size !== null && variant.size !== undefined && variant.size !== '') {
+    // Chaussures et babouches : on affiche la pointure européenne ET son équivalent US/CA
+    parts.push(category === 'sacs' ? `T${variant.size}` : formatSize(variant.size));
+  }
   if (variant.color) parts.push(variant.color);
   return parts.join(' · ') || 'Taille unique';
 };
@@ -109,11 +113,35 @@ export default function QuickView({ product, onClose, onAddToCart, isFavorite, o
                           : 'border-zinc-200 text-zinc-700 hover:border-zinc-400 dark:border-stone-700 dark:text-stone-300'
                       } ${out ? 'cursor-not-allowed line-through opacity-40' : ''}`}
                     >
-                      {variantLabel(variant)}
+                      {variantLabel(variant, product.category)}
                     </button>
                   );
                 })}
               </div>
+              {product.category !== 'sacs' && variants.some((variant) => variant.size) && (
+                <details className="mt-3 text-xs text-zinc-600 dark:text-stone-400">
+                  <summary className="cursor-pointer font-medium underline underline-offset-2">Guide des pointures (EU / US-CA)</summary>
+                  <div className="mt-2 overflow-x-auto">
+                    <table className="w-full max-w-xs text-center">
+                      <thead>
+                        <tr className="text-[10px] uppercase tracking-wider text-zinc-400">
+                          <th className="py-1 font-semibold">EU</th>
+                          <th className="py-1 font-semibold">US / CA</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {SIZE_TABLE.filter((row) => row.eu >= 39 && row.eu <= 46).map((row) => (
+                          <tr key={row.eu} className="border-t border-zinc-100 dark:border-stone-800">
+                            <td className="py-1">{row.eu}</td>
+                            <td className="py-1">{row.us}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                    <p className="mt-2 text-[10px] text-zinc-400">Équivalences approximatives (pointures d'homme).</p>
+                  </div>
+                </details>
+              )}
               {selected && (
                 <p className={`mt-2 text-xs ${selected.stock > 0 && selected.stock <= 5 ? 'text-red-600' : 'text-zinc-400'}`}>
                   {selected.stock <= 0
@@ -145,6 +173,11 @@ export default function QuickView({ product, onClose, onAddToCart, isFavorite, o
                 Commander maintenant
               </button>
             )}
+            {/* Badges de réassurance : uniquement des faits */}
+            <ul className="mt-2 flex flex-wrap justify-center gap-x-5 gap-y-1 text-[11px] text-zinc-500 dark:text-stone-400">
+              <li>🐂 Cuir véritable</li>
+              <li>✂️ Fait main à Douala</li>
+            </ul>
             <div className="mt-1 flex items-center justify-center gap-6 text-xs text-zinc-500 dark:text-stone-400">
               <button
                 type="button"

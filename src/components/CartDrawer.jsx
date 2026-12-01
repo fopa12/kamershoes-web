@@ -1,6 +1,7 @@
 // frontend/src/components/CartDrawer.jsx
 import React from 'react';
 import { useCart } from '../context/CartContext';
+import { formatSize } from '../utils/sizes';
 
 export default function CartDrawer({ isOpen, onClose, onProceedToCheckout }) {
   const { cartItems, updateQuantity, removeFromCart, getSubtotal } = useCart();
@@ -52,7 +53,7 @@ export default function CartDrawer({ isOpen, onClose, onProceedToCheckout }) {
                   <div className="flex-1">
                     <h4 className="text-sm font-medium text-zinc-900 line-clamp-1">{item.name}</h4>
                     <p className="text-[11px] text-amber-700 font-medium mt-0.5 uppercase tracking-wider">
-                      {item.category === 'sacs' ? `Couleur: ${item.color}` : `Pointure: ${item.size}`}
+                      {item.category === 'sacs' ? `Couleur: ${item.color}` : `Pointure: ${formatSize(item.size)}`}
                     </p>
                     <div className="flex items-center justify-between mt-2">
                       {/* Sélecteur de quantité pro */}
