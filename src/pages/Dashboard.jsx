@@ -204,7 +204,7 @@ function VariantsEditor({ product, token, onChanged }) {
     }
   };
 
-  const input = 'w-full rounded-md border border-zinc-200 bg-white px-2 py-1.5 text-xs focus:border-red-600/30 focus:outline-none';
+  const input = 'w-full min-w-0 rounded-md border border-zinc-200 bg-white px-2 py-1.5 text-xs focus:border-red-600/30 focus:outline-none';
   const keyLabel = isBag ? 'Couleur' : 'Pointure (EU)';
 
   return (
@@ -214,14 +214,14 @@ function VariantsEditor({ product, token, onChanged }) {
         <p className={`mb-2 text-[11px] ${msg.type === 'ok' ? 'text-emerald-700' : 'text-red-600'}`}>{msg.type === 'err' ? '⚠️ ' : ''}{msg.text}</p>
       )}
       <div className="space-y-2">
-        <div className="grid grid-cols-[1fr_5rem_auto] gap-2 text-[9px] font-bold uppercase text-zinc-400">
+        <div className="grid grid-cols-[minmax(0,1fr)_5rem_auto] gap-2 text-[9px] font-bold uppercase text-zinc-400">
           <span>{keyLabel}</span><span>Stock</span><span className="w-[4.5rem]" />
         </div>
         {rows.length === 0 && <p className="text-[11px] text-zinc-400">Aucune taille pour l'instant : ajoutez-en une ci-dessous.</p>}
         {rows.map((row) => {
           const dirty = `${row.size}|${row.color}|${row.stock}` !== row.orig;
           return (
-            <div key={row.id} className="grid grid-cols-[1fr_5rem_auto] items-center gap-2">
+            <div key={row.id} className="grid grid-cols-[minmax(0,1fr)_5rem_auto] items-center gap-2">
               {isBag ? (
                 <input type="text" value={row.color} onKeyDown={noEnter} onChange={(e) => setRow(row.id, 'color', e.target.value)} className={input} />
               ) : (
@@ -235,7 +235,7 @@ function VariantsEditor({ product, token, onChanged }) {
             </div>
           );
         })}
-        <div className="grid grid-cols-[1fr_5rem_auto] items-center gap-2 border-t border-dashed border-zinc-200 pt-2">
+        <div className="grid grid-cols-[minmax(0,1fr)_5rem_auto] items-center gap-2 border-t border-dashed border-zinc-200 pt-2">
           {isBag ? (
             <input type="text" placeholder="Nouvelle couleur" value={fresh.color} onKeyDown={noEnter} onChange={(e) => setFresh({ ...fresh, color: e.target.value })} className={input} />
           ) : (
@@ -727,11 +727,11 @@ export default function Dashboard() {
               <label className="text-[10px] font-bold uppercase text-zinc-400">Variantes & Stocks</label>
               <button type="button" onClick={handleAddVariant} className="text-[10px] text-red-600 font-bold hover:underline">+ Nouvelle variante</button>
             </div>
-            <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+            <div className="space-y-1.5 max-h-48 overflow-y-auto overflow-x-hidden pr-1">
               {variants.map((v, index) => (
-                <div key={index} className="grid grid-cols-[1fr_1fr_auto] items-center gap-2 bg-stone-50/50 p-2 rounded-xl border border-zinc-100">
-                  <input type="text" required value={category === 'sacs' ? v.color : v.size} onChange={e => handleVariantChange(index, category === 'sacs' ? 'color' : 'size', e.target.value)} className="bg-white border border-zinc-200 rounded-md px-2 py-1 text-[11px]" placeholder={category === 'sacs' ? "Noir" : "42"} />
-                  <input type="number" required value={v.stock} onChange={e => handleVariantChange(index, 'stock', e.target.value)} className="bg-white border border-zinc-200 rounded-md px-2 py-1 text-[11px]" placeholder="5" />
+                <div key={index} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2 bg-stone-50/50 p-2 rounded-xl border border-zinc-100">
+                  <input type="text" required value={category === 'sacs' ? v.color : v.size} onChange={e => handleVariantChange(index, category === 'sacs' ? 'color' : 'size', e.target.value)} className="w-full min-w-0 bg-white border border-zinc-200 rounded-md px-2 py-1 text-[11px]" placeholder={category === 'sacs' ? "Noir" : "42"} />
+                  <input type="number" required value={v.stock} onChange={e => handleVariantChange(index, 'stock', e.target.value)} className="w-full min-w-0 bg-white border border-zinc-200 rounded-md px-2 py-1 text-[11px]" placeholder="5" />
                   <button type="button" onClick={() => handleRemoveVariant(index)} disabled={variants.length <= 1} aria-label="Retirer cette ligne" title={variants.length <= 1 ? 'Il faut au moins une ligne' : 'Retirer cette ligne'} className="rounded-md px-1.5 py-1 text-sm text-zinc-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-zinc-400 cursor-pointer">🗑️</button>
                 </div>
               ))}
