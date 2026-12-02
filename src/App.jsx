@@ -4,6 +4,7 @@ import { Routes, Route, NavLink, Link, useLocation, useNavigate } from 'react-ro
 import { useCart } from './context/CartContext';
 import { useFavorites } from './context/FavoritesContext';
 import { useLanguage } from './context/LanguageContext';
+import { useAuth } from './context/AuthContext';
 import LanguageSwitch from './components/LanguageSwitch';
 import CartDrawer from './components/CartDrawer';
 import { HeartIcon, BagIcon, HomeIcon, GridIcon, UserIcon, MenuIcon, CloseIcon } from './components/Icons';
@@ -38,7 +39,18 @@ function Navbar({ onCartOpen, isDark, onToggleDark }) {
   const { getItemsCount } = useCart();
   const { count } = useFavorites();
   const location = useLocation();
+  const navigate = useNavigate();
   const { t } = useLanguage();
+  const { user, logout } = useAuth();
+  const firstName = user ? String(user.full_name || user.email).trim().split(/\s+/)[0] : '';
+  const visibleLinks = LINKS.filter(
+    (link) => !(link.to === '/auth' && user) && !(link.to === '/admin-dashboard' && !(user && user.role === 'admin')),
+  );
+  const handleLogout = () => {
+    logout();
+    setMenuOpen(false);
+    navigate('/');
+  };
 
   // Le menu se referme à chaque changement de page
   useEffect(() => setMenuOpen(false), [location.pathname]);
@@ -51,7 +63,7 @@ function Navbar({ onCartOpen, isDark, onToggleDark }) {
         </Link>
 
         <nav className="hidden items-center gap-1 md:flex">
-          {LINKS.map((link) => (
+          {visibleLinks.map((link) => (
             <NavLink
               key={link.to}
               to={link.to}
@@ -68,6 +80,16 @@ function Navbar({ onCartOpen, isDark, onToggleDark }) {
         </nav>
 
         <div className="flex items-center gap-1">
+          {user && (
+            <div className="mr-2 hidden items-center gap-1 md:flex">
+              <Link to="/profile" title={user.email} className="rounded-full px-3 py-2 text-sm font-medium text-zinc-800 hover:bg-stone-100 dark:text-stone-200 dark:hover:bg-stone-900">
+                👤 {t('nav.hello', { name: firstName })}
+              </Link>
+              <button type="button" onClick={handleLogout} className="rounded-full px-3 py-2 text-xs font-medium text-zinc-500 hover:bg-stone-100 hover:text-red-600 dark:text-stone-400 dark:hover:bg-stone-900">
+                {t('nav.logout')}
+              </button>
+            </div>
+          )}
           <LanguageSwitch className="mr-1 hidden md:inline-flex" />
           <button type="button" onClick={onToggleDark} aria-label={t('nav.theme')} className="flex h-10 w-10 items-center justify-center rounded-full text-lg hover:bg-stone-100 dark:hover:bg-stone-900">
             {isDark ? '☀️' : '🌙'}
@@ -95,7 +117,7 @@ function Navbar({ onCartOpen, isDark, onToggleDark }) {
       {/* Menu déroulant (téléphone) */}
       {menuOpen && (
         <nav className="border-t border-zinc-100 bg-white px-3 py-2 shadow-lg dark:border-stone-800 dark:bg-stone-950 md:hidden">
-          {LINKS.map((link) => (
+          {visibleLinks.map((link) => (
             <NavLink
               key={link.to}
               to={link.to}
@@ -107,6 +129,14 @@ function Navbar({ onCartOpen, isDark, onToggleDark }) {
               {t(link.labelKey)}
             </NavLink>
           ))}
+          {user && (
+            <div className="mt-1 flex items-center justify-between rounded-xl bg-stone-100 px-4 py-3 text-sm dark:bg-stone-900">
+              <span className="font-medium text-zinc-800 dark:text-stone-200">👤 {t('nav.hello', { name: user.full_name || user.email })}</span>
+              <button type="button" onClick={handleLogout} className="text-xs font-semibold text-red-600 underline">
+                {t('nav.logout')}
+              </button>
+            </div>
+          )}
           <div className="px-4 py-3">
             <LanguageSwitch />
           </div>
@@ -119,6 +149,7 @@ function Navbar({ onCartOpen, isDark, onToggleDark }) {
 // Barre fixe en bas de l'écran (téléphone seulement)
 function BottomNav({ onCartOpen }) {
   const { t } = useLanguage();
+  const { user } = useAuth();
   const { getItemsCount } = useCart();
   const { count } = useFavorites();
   const item = 'relative flex flex-1 flex-col items-center gap-0.5 py-2 text-[10px] font-medium';
@@ -133,7 +164,7 @@ function BottomNav({ onCartOpen }) {
       <button type="button" onClick={onCartOpen} className={`${item} text-zinc-500 dark:text-stone-400`}>
         <span className="relative"><BagIcon size={22} /><Badge n={getItemsCount()} /></span>{t('nav.cart')}
       </button>
-      <NavLink to="/auth" className={cls}><UserIcon size={22} />{t('nav.accountShort')}</NavLink>
+      <NavLink to={user ? '/profile' : '/auth'} className={cls}><UserIcon size={22} />{user ? String(user.full_name || user.email).trim().split(/\s+/)[0] : t('nav.accountShort')}</NavLink>
     </nav>
   );
 }

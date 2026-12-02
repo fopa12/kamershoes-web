@@ -3,12 +3,14 @@ import { useNavigate } from 'react-router-dom';
 import { API_URL } from '../config'; // adresse unique de l'API (Vercel), définie dans src/config.js
 import { useLanguage } from '../context/LanguageContext';
 import { translateApiError } from '../utils/apiErrors';
+import { useAuth } from '../context/AuthContext';
 
 // Le champ « detail » de l'API est un texte, sauf pour les erreurs de validation (liste d'objets)
 const readError = (data, fallback) => (data && typeof data.detail === 'string' ? data.detail : fallback);
 
 export default function Auth() {
   const { t, lang } = useLanguage();
+  const { login } = useAuth();
   const [isLogin, setIsLogin] = useState(true);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -62,8 +64,7 @@ export default function Auth() {
 
       if (isLogin) {
         // Le jeton de session est lu par la page de paiement sous la clé « token »
-        localStorage.setItem('token', data.access_token);
-        localStorage.setItem('token_type', data.token_type);
+        await login(data.access_token, data.token_type);
 
         alert(t('auth.loginOk'));
         navigate('/'); // Retour à l'accueil

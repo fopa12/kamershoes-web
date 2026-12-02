@@ -7,6 +7,7 @@ import { useCart } from '../context/CartContext';
 import { API_URL } from '../config';
 import { useLanguage } from '../context/LanguageContext';
 import { translateApiError } from '../utils/apiErrors';
+import { useAuth } from '../context/AuthContext';
 
 // 🔑 Clé PUBLIQUE Stripe (pk_test_... ou pk_live_...), définie dans frontend/.env :
 //    VITE_STRIPE_PUBLISHABLE_KEY=pk_test_...
@@ -78,6 +79,7 @@ function PaymentForm({ total, onPaid }) {
 // ---------------------------------------------------------------------------
 function CreateAccountOffer({ email, fullName, paymentIntentId }) {
   const { t, lang } = useLanguage();
+  const { login: signIn } = useAuth();
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
@@ -110,8 +112,7 @@ function CreateAccountOffer({ email, fullName, paymentIntentId }) {
       // 2. connexion
       const session = await login();
       if (!session) throw new Error('login');
-      localStorage.setItem('token', session.access_token);
-      localStorage.setItem('token_type', session.token_type);
+      await signIn(session.access_token, session.token_type);
       // 3. la commande rejoint le compte
       const claim = await fetch(`${API_URL}/payments/claim-order`, {
         method: 'POST',
@@ -167,6 +168,7 @@ function CreateAccountOffer({ email, fullName, paymentIntentId }) {
 export default function Checkout() {
   const { cartItems, clearCart } = useCart();
   const { t, lang, pick } = useLanguage();
+  const { user } = useAuth();
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [address, setAddress] = useState('');
@@ -256,10 +258,10 @@ export default function Checkout() {
         setClientSecret(null);
         return;
       }
-      setSuccess({ orderId: response.ok ? data.order_id : null, paymentIntentId });
+      setSuccess({ orderId: response.ok ? data.order_id : null, paymentIntentId, guest: !user });
     } catch {
       // Le paiement a réussi : le webhook finalisera la commande même si cet appel échoue
-      setSuccess({ orderId: null, paymentIntentId });
+      setSuccess({ orderId: null, paymentIntentId, guest: !user });
     }
     clearCart();
   };
@@ -282,7 +284,7 @@ export default function Checkout() {
         <a href="/" className="inline-block bg-zinc-950 text-white font-medium px-8 py-3 rounded-xl">
           {t('co.backHome')}
         </a>
-        {!localStorage.getItem('token') && success.orderId && (
+        {success.guest && success.orderId && (
           <CreateAccountOffer email={email} fullName={fullName} paymentIntentId={success.paymentIntentId} />
         )}
       </div>

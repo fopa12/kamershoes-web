@@ -6,17 +6,20 @@ import './index.css';
 import { CartProvider } from './context/CartContext.jsx';
 import { FavoritesProvider } from './context/FavoritesContext.jsx';
 import { LanguageProvider } from './context/LanguageContext.jsx';
+import { AuthProvider } from './context/AuthContext.jsx';
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <LanguageProvider>
-      <CartProvider>
-        <FavoritesProvider>
-          <Router>
-            <App />
-          </Router>
-        </FavoritesProvider>
-      </CartProvider>
+      <AuthProvider>
+        <CartProvider>
+          <FavoritesProvider>
+            <Router>
+              <App />
+            </Router>
+          </FavoritesProvider>
+        </CartProvider>
+      </AuthProvider>
     </LanguageProvider>
   </React.StrictMode>,
 );
