@@ -96,6 +96,11 @@ function Navbar({ onCartOpen, isDark, onToggleDark }) {
               </button>
             </div>
           )}
+          {!user && (
+            <Link to="/auth" className="mr-2 hidden items-center gap-1.5 rounded-full bg-zinc-950 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-red-600 dark:bg-stone-100 dark:text-stone-950 dark:hover:bg-white md:inline-flex">
+              👤 {t('auth.login')}
+            </Link>
+          )}
           <LanguageSwitch className="mr-1 hidden md:inline-flex" />
           <button type="button" onClick={onToggleDark} aria-label={t('nav.theme')} className="flex h-10 w-10 items-center justify-center rounded-full text-lg hover:bg-stone-100 dark:hover:bg-stone-900">
             {isDark ? '☀️' : '🌙'}
@@ -142,6 +147,11 @@ function Navbar({ onCartOpen, isDark, onToggleDark }) {
                 {t('nav.logout')}
               </button>
             </div>
+          )}
+          {!user && (
+            <Link to="/auth" onClick={() => setMenuOpen(false)} className="mt-1 flex items-center justify-center gap-2 rounded-xl bg-zinc-950 px-4 py-3 text-sm font-medium text-white dark:bg-stone-100 dark:text-stone-950">
+              👤 {t('auth.login')}
+            </Link>
           )}
           <div className="px-4 py-3">
             <LanguageSwitch />
