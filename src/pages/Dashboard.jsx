@@ -44,18 +44,46 @@ function OrderShippingRow({ order, token, onRefresh }) {
     }
   };
 
+  // Supprime cette commande (utile pour nettoyer les commandes de test)
+  const handleDelete = async () => {
+    const label = `ATK-00${order.id}`;
+    if (!window.confirm(`Supprimer définitivement la commande ${label} ?\nCette action est irréversible.`)) return;
+    try {
+      const response = await fetch(`${API_URL}/payments/admin/orders/${order.id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(typeof data.detail === 'string' ? data.detail : 'Suppression impossible.');
+      }
+      onRefresh();
+    } catch (err) {
+      alert(`⚠️ ${err.message}`);
+    }
+  };
+
+  const statusText = String(order.status || '').toUpperCase();
+  const isShipped = statusText === 'SHIPPED' || statusText.includes('EXP');
+  const isUnpaid = statusText === 'PENDING' || statusText.includes('ATTENTE');
+
   return (
     <div className="py-4 space-y-2 text-xs hover:bg-stone-50/40 px-2 rounded-xl transition-colors">
-      <div className="flex justify-between items-center">
+      <div className="flex justify-between items-center gap-2">
         <h4 className="font-semibold text-zinc-800">Facture #ATK-00{order.id}</h4>
-        <span className={`px-2.5 py-0.5 rounded-full text-[9px] font-bold uppercase ${order.status === 'SHIPPED' ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700 animate-pulse'}`}>
-          {order.status === 'SHIPPED' ? 'Expédié' : 'À Préparer'}
-        </span>
+        <div className="flex items-center gap-2">
+          <span className={`px-2.5 py-0.5 rounded-full text-[9px] font-bold uppercase ${isShipped ? 'bg-emerald-50 text-emerald-700' : isUnpaid ? 'bg-zinc-100 text-zinc-500' : 'bg-red-50 text-red-700 animate-pulse'}`}>
+            {isShipped ? 'Expédié' : isUnpaid ? 'Non payé' : 'À Préparer'}
+          </span>
+          <button type="button" onClick={handleDelete} title="Supprimer cette commande" aria-label={`Supprimer la commande ATK-00${order.id}`} className="rounded-md px-1.5 py-0.5 text-sm text-zinc-400 hover:bg-red-50 hover:text-red-600 cursor-pointer">
+            🗑️
+          </button>
+        </div>
       </div>
       <p className="text-[10px] text-zinc-400 font-light truncate">{order.shipping_address}</p>
       <p className="font-mono text-zinc-900 font-bold">{(order.total_amount || 0).toFixed(2)} $ CAD</p>
 
-      {order.status !== 'SHIPPED' ? (
+      {isUnpaid ? null : !isShipped ? (
         <form onSubmit={handleShipSubmit} className="flex gap-2 pt-1">
           <input 
             type="text" 
