@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { API_URL } from '../config'; // adresse unique de l'API (Vercel), définie dans src/config.js
 import { useLanguage } from '../context/LanguageContext';
 import { translateApiError } from '../utils/apiErrors';
@@ -164,6 +164,11 @@ export default function Auth() {
                 placeholder="••••••••"
               />
               {!isLogin && <p className="text-xs text-zinc-400 mt-2">{t('auth.min8')}</p>}
+              {isLogin && (
+                <Link to="/forgot-password" className="mt-2 inline-block text-xs text-zinc-500 underline underline-offset-4 hover:text-amber-700">
+                  {t('pw.forgotLink')}
+                </Link>
+              )}
             </div>
 
             <button

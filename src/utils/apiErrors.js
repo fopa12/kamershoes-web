@@ -26,6 +26,7 @@ const EN = {
   'Ce compte utilisateur a été désactivé.': 'This user account has been disabled.',
   'Session expirée ou invalide. Veuillez vous reconnecter.': 'Your session has expired. Please sign in again.',
   'Le mot de passe est trop long (72 octets maximum).': 'The password is too long (72 bytes maximum).',
+  'Lien invalide ou expiré. Demandez un nouveau lien.': 'Invalid or expired link. Please request a new one.',
 };
 
 export function translateApiError(message, lang) {

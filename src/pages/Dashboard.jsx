@@ -107,8 +107,150 @@ function OrderShippingRow({ order, token, onRefresh }) {
 // Nombre maximal de photos par article (la première est la photo principale)
 const MAX_PHOTOS = 6;
 
+// 📏 TAILLES & STOCKS D'UN ARTICLE : modifier le stock, changer une pointure/couleur, ajouter ou retirer une taille.
+// Chaque ligne s'enregistre toute seule avec son bouton « OK » (indépendamment du reste de la fiche).
+const noEnter = (e) => {
+  if (e.key === 'Enter') e.preventDefault(); // évite d'envoyer la fiche entière par erreur
+};
+
+function VariantsEditor({ product, token, onChanged }) {
+  const isBag = product.category === 'sacs';
+  const toRows = (variants) =>
+    (variants || []).map((v) => ({
+      id: v.id,
+      size: v.size ?? '',
+      color: v.color ?? '',
+      stock: String(v.stock ?? 0),
+      orig: `${v.size ?? ''}|${v.color ?? ''}|${v.stock ?? 0}`,
+    }));
+  const [rows, setRows] = useState(() => toRows(product.variants));
+  const [fresh, setFresh] = useState({ size: '', color: '', stock: '1' });
+  const [busy, setBusy] = useState(null);
+  const [msg, setMsg] = useState({ type: '', text: '' });
+
+  const call = async (url, method, body) => {
+    const response = await fetch(`${API_URL}${url}`, {
+      method,
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'Action impossible.');
+    return data;
+  };
+
+  // Vérifie une ligne et prépare ce qu'on envoie au serveur
+  const buildPayload = (row) => {
+    const stock = Number(row.stock);
+    if (row.stock === '' || !Number.isInteger(stock) || stock < 0) throw new Error('Le stock doit être un nombre entier (0 ou plus).');
+    if (isBag) {
+      if (!String(row.color).trim()) throw new Error('Indiquez la couleur du sac.');
+      return { color: String(row.color).trim(), stock };
+    }
+    const size = Number(row.size);
+    if (row.size === '' || !Number.isInteger(size) || size < 20 || size > 60) throw new Error('Indiquez une pointure entre 20 et 60.');
+    return { size, stock };
+  };
+
+  const setRow = (id, field, value) => setRows((list) => list.map((row) => (row.id === id ? { ...row, [field]: value } : row)));
+
+  const saveRow = async (row) => {
+    setMsg({ type: '', text: '' });
+    try {
+      const payload = buildPayload(row);
+      setBusy(row.id);
+      const updated = await call(`/products/variants/${row.id}`, 'PATCH', payload);
+      setRows(toRows(updated.variants));
+      setMsg({ type: 'ok', text: 'Enregistré ✓' });
+      onChanged();
+    } catch (err) {
+      setMsg({ type: 'err', text: err.message });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const removeRow = async (row) => {
+    const name = isBag ? row.color : `la pointure ${row.size}`;
+    if (!window.confirm(`Retirer ${name} de cet article ?`)) return;
+    setMsg({ type: '', text: '' });
+    setBusy(row.id);
+    try {
+      await call(`/products/variants/${row.id}`, 'DELETE');
+      setRows((list) => list.filter((item) => item.id !== row.id));
+      setMsg({ type: 'ok', text: 'Retirée ✓' });
+      onChanged();
+    } catch (err) {
+      setMsg({ type: 'err', text: err.message });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const addRow = async () => {
+    setMsg({ type: '', text: '' });
+    try {
+      const payload = buildPayload(fresh);
+      setBusy('new');
+      const updated = await call(`/products/${product.id}/variants`, 'POST', payload);
+      setRows(toRows(updated.variants));
+      setFresh({ size: '', color: '', stock: '1' });
+      setMsg({ type: 'ok', text: 'Ajoutée ✓' });
+      onChanged();
+    } catch (err) {
+      setMsg({ type: 'err', text: err.message });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const input = 'w-full rounded-md border border-zinc-200 bg-white px-2 py-1.5 text-xs focus:border-red-600/30 focus:outline-none';
+  const keyLabel = isBag ? 'Couleur' : 'Pointure (EU)';
+
+  return (
+    <div className="rounded-lg border border-zinc-200 p-3">
+      <p className="mb-2 text-[10px] font-bold uppercase text-zinc-400">{isBag ? 'Couleurs & stocks' : 'Pointures & stocks'}</p>
+      {msg.text && (
+        <p className={`mb-2 text-[11px] ${msg.type === 'ok' ? 'text-emerald-700' : 'text-red-600'}`}>{msg.type === 'err' ? '⚠️ ' : ''}{msg.text}</p>
+      )}
+      <div className="space-y-2">
+        <div className="grid grid-cols-[1fr_5rem_auto] gap-2 text-[9px] font-bold uppercase text-zinc-400">
+          <span>{keyLabel}</span><span>Stock</span><span className="w-[4.5rem]" />
+        </div>
+        {rows.length === 0 && <p className="text-[11px] text-zinc-400">Aucune taille pour l'instant : ajoutez-en une ci-dessous.</p>}
+        {rows.map((row) => {
+          const dirty = `${row.size}|${row.color}|${row.stock}` !== row.orig;
+          return (
+            <div key={row.id} className="grid grid-cols-[1fr_5rem_auto] items-center gap-2">
+              {isBag ? (
+                <input type="text" value={row.color} onKeyDown={noEnter} onChange={(e) => setRow(row.id, 'color', e.target.value)} className={input} />
+              ) : (
+                <input type="number" min="20" max="60" value={row.size} onKeyDown={noEnter} onChange={(e) => setRow(row.id, 'size', e.target.value)} className={input} />
+              )}
+              <input type="number" min="0" value={row.stock} onKeyDown={noEnter} onChange={(e) => setRow(row.id, 'stock', e.target.value)} className={input} />
+              <div className="flex w-[4.5rem] gap-1">
+                <button type="button" disabled={!dirty || busy === row.id} onClick={() => saveRow(row)} className="flex-1 rounded-md bg-zinc-950 py-1.5 text-[10px] font-bold uppercase text-white hover:bg-red-600 disabled:opacity-30 cursor-pointer">OK</button>
+                <button type="button" disabled={busy === row.id} onClick={() => removeRow(row)} aria-label="Retirer" className="rounded-md px-1.5 text-sm text-zinc-400 hover:bg-red-50 hover:text-red-600 cursor-pointer">🗑️</button>
+              </div>
+            </div>
+          );
+        })}
+        <div className="grid grid-cols-[1fr_5rem_auto] items-center gap-2 border-t border-dashed border-zinc-200 pt-2">
+          {isBag ? (
+            <input type="text" placeholder="Nouvelle couleur" value={fresh.color} onKeyDown={noEnter} onChange={(e) => setFresh({ ...fresh, color: e.target.value })} className={input} />
+          ) : (
+            <input type="number" min="20" max="60" placeholder="Nouvelle pointure" value={fresh.size} onKeyDown={noEnter} onChange={(e) => setFresh({ ...fresh, size: e.target.value })} className={input} />
+          )}
+          <input type="number" min="0" value={fresh.stock} onKeyDown={noEnter} onChange={(e) => setFresh({ ...fresh, stock: e.target.value })} className={input} />
+          <button type="button" disabled={busy === 'new'} onClick={addRow} className="w-[4.5rem] rounded-md border border-zinc-300 py-1.5 text-[10px] font-bold uppercase text-zinc-700 hover:border-zinc-950 cursor-pointer">+ Ajouter</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ✏️ FENÊTRE DE MODIFICATION D'UN ARTICLE (nom, prix, description, matière, origine, photos)
-function EditProductModal({ product, token, onClose, onSaved }) {
+function EditProductModal({ product, token, onClose, onSaved, onVariantsChanged }) {
   const [name, setName] = useState(product.name || '');
   const [description, setDescription] = useState(product.description || '');
   const [priceCad, setPriceCad] = useState(String(product.price_cad ?? ''));
@@ -283,6 +425,8 @@ function EditProductModal({ product, token, onClose, onSaved }) {
             </div>
           </div>
         </details>
+
+        <VariantsEditor product={product} token={token} onChanged={onVariantsChanged} />
 
         <div>
           <label className={label}>Photos ({photos.length}/{MAX_PHOTOS})</label>
@@ -646,6 +790,7 @@ export default function Dashboard() {
           product={editing}
           token={token}
           onClose={() => setEditing(null)}
+          onVariantsChanged={fetchAdminData}
           onSaved={() => {
             setEditing(null);
             fetchAdminData();

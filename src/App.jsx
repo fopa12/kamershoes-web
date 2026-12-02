@@ -15,6 +15,8 @@ import Checkout from './pages/Checkout';
 import Profile from './pages/Profile';
 import Dashboard from './pages/Dashboard';
 import Auth from './pages/Auth';
+import ForgotPassword from './pages/ForgotPassword';
+import ResetPassword from './pages/ResetPassword';
 
 const LINKS = [
   { to: '/', labelKey: 'nav.home' },
@@ -210,6 +212,8 @@ export default function App() {
             <Route path="/profile" element={<Profile />} />
             <Route path="/admin-dashboard" element={<Dashboard />} />
             <Route path="/auth" element={<Auth />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
           </Routes>
         </main>
         <footer className="border-t border-zinc-100 px-4 py-8 text-center text-xs text-zinc-400 dark:border-stone-800">
