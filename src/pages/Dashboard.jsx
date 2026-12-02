@@ -594,6 +594,11 @@ export default function Dashboard() {
     setVariants([...variants, { size: category === 'sacs' ? '' : 42, color: '', stock: 5 }]);
   };
 
+  // Retire une ligne ajoutée par erreur (il en reste toujours au moins une)
+  const handleRemoveVariant = (index) => {
+    setVariants((list) => (list.length > 1 ? list.filter((_, i) => i !== index) : list));
+  };
+
   const handleVariantChange = (index, field, value) => {
     const newVariants = [...variants];
     newVariants[index][field] = value;
@@ -724,9 +729,10 @@ export default function Dashboard() {
             </div>
             <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
               {variants.map((v, index) => (
-                <div key={index} className="grid grid-cols-2 gap-2 bg-stone-50/50 p-2 rounded-xl border border-zinc-100">
+                <div key={index} className="grid grid-cols-[1fr_1fr_auto] items-center gap-2 bg-stone-50/50 p-2 rounded-xl border border-zinc-100">
                   <input type="text" required value={category === 'sacs' ? v.color : v.size} onChange={e => handleVariantChange(index, category === 'sacs' ? 'color' : 'size', e.target.value)} className="bg-white border border-zinc-200 rounded-md px-2 py-1 text-[11px]" placeholder={category === 'sacs' ? "Noir" : "42"} />
                   <input type="number" required value={v.stock} onChange={e => handleVariantChange(index, 'stock', e.target.value)} className="bg-white border border-zinc-200 rounded-md px-2 py-1 text-[11px]" placeholder="5" />
+                  <button type="button" onClick={() => handleRemoveVariant(index)} disabled={variants.length <= 1} aria-label="Retirer cette ligne" title={variants.length <= 1 ? 'Il faut au moins une ligne' : 'Retirer cette ligne'} className="rounded-md px-1.5 py-1 text-sm text-zinc-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-zinc-400 cursor-pointer">🗑️</button>
                 </div>
               ))}
             </div>
