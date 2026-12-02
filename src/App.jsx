@@ -7,6 +7,7 @@ import { useLanguage } from './context/LanguageContext';
 import { useAuth } from './context/AuthContext';
 import LanguageSwitch from './components/LanguageSwitch';
 import Footer from './components/Footer';
+import BackButton from './components/BackButton';
 import CartDrawer from './components/CartDrawer';
 import { HeartIcon, BagIcon, HomeIcon, GridIcon, UserIcon, MenuIcon, CloseIcon } from './components/Icons';
 import Home from './pages/Home';
@@ -205,6 +206,7 @@ export default function App() {
       <div className="min-h-screen overflow-x-hidden bg-[var(--bg)] pb-16 text-zinc-900 dark:bg-stone-950 dark:text-stone-100 md:pb-0">
         <Navbar onCartOpen={openCart} isDark={darkMode} onToggleDark={() => setDarkMode((d) => !d)} />
         <main>
+          <BackButton />
           <Routes>
             <Route path="/" element={<Home onCartOpen={openCart} />} />
             <Route path="/catalog" element={<Catalog onCartOpen={openCart} />} />
