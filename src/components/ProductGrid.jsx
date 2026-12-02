@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 import { useFavorites } from '../context/FavoritesContext';
 import { shareProduct } from '../utils/share';
+import { useLanguage } from '../context/LanguageContext';
 import ProductCard from './ProductCard';
 import QuickView from './QuickView';
 
@@ -12,8 +13,9 @@ export const GRID_CLASSES = 'grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:g
 
 // Cartes grises animées affichées pendant le chargement
 export function ProductGridSkeleton({ count = 10 }) {
+  const { t } = useLanguage();
   return (
-    <div className={GRID_CLASSES} aria-busy="true" aria-label="Chargement des articles">
+    <div className={GRID_CLASSES} aria-busy="true" aria-label={t('grid.loading')}>
       {Array.from({ length: count }).map((_, index) => (
         <div key={index} className="animate-pulse">
           <div className="aspect-[4/5] rounded-2xl bg-stone-200 dark:bg-stone-800" />
@@ -30,6 +32,7 @@ export function ProductGridSkeleton({ count = 10 }) {
  * Utilisée par la boutique et par la page des favoris.
  */
 export default function ProductGrid({ products, onCartOpen, emptyMessage }) {
+  const { t } = useLanguage();
   const { addToCart } = useCart();
   const { isFavorite, toggleFavorite } = useFavorites();
   const navigate = useNavigate();
@@ -62,18 +65,18 @@ export default function ProductGrid({ products, onCartOpen, emptyMessage }) {
   const handleToggleFavorite = (product) => {
     const wasFavorite = isFavorite(product.id);
     toggleFavorite(product.id);
-    setNotice(wasFavorite ? 'Retiré de vos favoris' : 'Ajouté à vos favoris ♥');
+    setNotice(wasFavorite ? t('grid.removedFav') : t('grid.addedFav'));
   };
 
   const handleShare = async (product) => {
     const result = await shareProduct(product);
-    if (result === 'copied') setNotice('Lien copié dans le presse-papiers');
+    if (result === 'copied') setNotice(t('grid.linkCopied'));
   };
 
   if (products.length === 0) {
     return (
       <div className="py-20 text-center text-sm text-zinc-500 dark:text-stone-400">
-        {emptyMessage || 'Aucun article ne correspond à votre recherche.'}
+        {emptyMessage || t('grid.empty')}
       </div>
     );
   }

@@ -5,15 +5,18 @@ import App from './App.jsx';
 import './index.css';
 import { CartProvider } from './context/CartContext.jsx';
 import { FavoritesProvider } from './context/FavoritesContext.jsx';
+import { LanguageProvider } from './context/LanguageContext.jsx';
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
-    <CartProvider>
-      <FavoritesProvider>
-        <Router>
-          <App />
-        </Router>
-      </FavoritesProvider>
-    </CartProvider>
+    <LanguageProvider>
+      <CartProvider>
+        <FavoritesProvider>
+          <Router>
+            <App />
+          </Router>
+        </FavoritesProvider>
+      </CartProvider>
+    </LanguageProvider>
   </React.StrictMode>,
 );

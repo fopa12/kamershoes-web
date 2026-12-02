@@ -1,3 +1,4 @@
+// frontend/src/context/CartContext.jsx
 import React, { createContext, useContext, useState, useEffect } from 'react';
 
 const CartContext = createContext();
@@ -23,7 +24,7 @@ export function CartProvider({ children }) {
         return newItems;
       } else {
         return [...prevItems, {
-          product_id: product.id, variant_id: variantId, name: product.name,
+          product_id: product.id, variant_id: variantId, name: product.name, name_en: product.name_en || null,
           price_cad: product.price_cad, image_url: product.image_url,
           category: product.category, size: selectedSize, color: selectedColor, quantity
         }];

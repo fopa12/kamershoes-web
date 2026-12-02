@@ -1,6 +1,7 @@
 // frontend/src/components/ProductSlider.jsx
 import React, { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
+import { useLanguage } from '../context/LanguageContext';
 
 const SPEED_PX_PER_FRAME = 0.6; // vitesse du défilement (≈ 36 px par seconde) : augmentez pour aller plus vite
 const MIN_ITEMS = 8;            // nombre minimal de cartes dans un « tour » (garantit une boucle continue)
@@ -23,6 +24,7 @@ const FADE_MASK = 'linear-gradient(to right, transparent, black 6%, black 94%, t
  * Utilisation :  <ProductSlider products={products} getHref={() => '/catalog'} />
  */
 export default function ProductSlider({ products = [], getHref }) {
+  const { t, pick } = useLanguage();
   const trackRef = useRef(null);
   const hoverPausedRef = useRef(false);
   const pauseUntilRef = useRef(0);
@@ -123,7 +125,7 @@ export default function ProductSlider({ products = [], getHref }) {
         className="product-slider-track flex gap-3 sm:gap-8 overflow-x-auto py-4 px-2"
         style={{ maskImage: FADE_MASK, WebkitMaskImage: FADE_MASK }}
         role="list"
-        aria-label="Nos créations"
+        aria-label={t('home.ourWork')}
       >
         {items.map((product, index) => {
           const isCopy = index >= products.length; // seules les premières cartes sont « réelles » pour les lecteurs d'écran
@@ -136,7 +138,7 @@ export default function ProductSlider({ products = [], getHref }) {
               <div className="relative aspect-[4/5] w-full bg-stone-50/40 dark:bg-stone-950/20 overflow-hidden border-b border-zinc-100/60 dark:border-stone-800">
                 <img
                   src={product.image_url}
-                  alt={isCopy ? '' : product.name}
+                  alt={isCopy ? '' : pick(product, 'name')}
                   loading="lazy"
                   draggable={false}
                   className="absolute inset-0 h-full w-full object-cover group-hover/card:scale-105 transition-transform duration-700 ease-out"
@@ -149,7 +151,7 @@ export default function ProductSlider({ products = [], getHref }) {
 
               <div className="p-4 bg-white dark:bg-stone-900">
                 <span className="text-xs font-medium text-zinc-800 dark:text-stone-200 tracking-tight group-hover/card:text-red-600 dark:group-hover/card:text-red-400 transition-colors block truncate">
-                  {product.name}
+                  {pick(product, 'name')}
                 </span>
                 <span className="text-[10px] text-zinc-400 dark:text-stone-500 font-mono">{price} $ CAD</span>
               </div>
@@ -178,7 +180,7 @@ export default function ProductSlider({ products = [], getHref }) {
 
       <button
         type="button"
-        aria-label="Voir les articles précédents"
+        aria-label={t('home.prevItems')}
         onClick={() => scrollByCard(-1)}
         className="absolute left-2 top-1/2 -translate-y-1/2 h-10 w-10 rounded-full bg-white/90 dark:bg-stone-800/90 shadow-md text-zinc-800 dark:text-stone-100 text-xl leading-none opacity-0 group-hover/slider:opacity-100 focus:opacity-100 transition-opacity"
       >
@@ -186,7 +188,7 @@ export default function ProductSlider({ products = [], getHref }) {
       </button>
       <button
         type="button"
-        aria-label="Voir les articles suivants"
+        aria-label={t('home.nextItems')}
         onClick={() => scrollByCard(1)}
         className="absolute right-2 top-1/2 -translate-y-1/2 h-10 w-10 rounded-full bg-white/90 dark:bg-stone-800/90 shadow-md text-zinc-800 dark:text-stone-100 text-xl leading-none opacity-0 group-hover/slider:opacity-100 focus:opacity-100 transition-opacity"
       >

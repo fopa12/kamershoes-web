@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { API_URL } from '../config';
 import ProductSlider from '../components/ProductSlider';
 import ProductGrid from '../components/ProductGrid';
+import { useLanguage } from '../context/LanguageContext';
 
 // 🌾 IMPORTATION SÉCURISÉE ET CLOISONNÉE DES 6 PHOTOS DE VOTRE ORDINATEUR
 import imgHero1 from '../assets/hero1.jpg';
@@ -17,23 +18,22 @@ import imgHero6 from '../assets/hero6.jpg';
 // Pour en ajouter une, ajoutez simplement une ligne dans cette liste avec le nom du fichier SANS extension.
 // Une ligne sans photo correspondante n'est pas affichée. Le texte est facultatif.
 const ATELIER_PHOTOS = [
-  { name: 'atelier1', title: 'La découpe', text: 'Le cuir est choisi puis découpé à la main, pièce par pièce.' },
-  { name: 'atelier2', title: 'La couture', text: 'Chaque article est assemblé et cousu dans notre atelier de Douala.' },
-  { name: 'atelier3', title: 'Les finitions', text: "Polissage, teinture et contrôle final avant l'envoi au Canada." },
-  { name: 'atelier4', title: "Dans l'atelier", text: '' },
-  { name: 'atelier5', title: "Dans l'atelier", text: '' },
-  { name: 'atelier6', title: "Dans l'atelier", text: '' },
-  { name: 'atelier7', title: "Dans l'atelier", text: '' },
-  { name: 'atelier8', title: "Dans l'atelier", text: '' },
-  { name: 'atelier9', title: "Dans l'atelier", text: '' },
-  { name: 'atelier10', title: "Dans l'atelier", text: '' },
-  { name: 'atelier11', title: "Dans l'atelier", text: '' },
-   { name: 'atelier12', title: "Dans l'atelier", text: '' },
+  { name: 'atelier1', titleKey: 'home.atelier1.title', textKey: 'home.atelier1.text' },
+  { name: 'atelier2', titleKey: 'home.atelier2.title', textKey: 'home.atelier2.text' },
+  { name: 'atelier3', titleKey: 'home.atelier3.title', textKey: 'home.atelier3.text' },
+  { name: 'atelier4', titleKey: 'home.atelierOther', textKey: '' },
+  { name: 'atelier5', titleKey: 'home.atelierOther', textKey: '' },
+  { name: 'atelier6', titleKey: 'home.atelierOther', textKey: '' },
+  { name: 'atelier7', titleKey: 'home.atelierOther', textKey: '' },
+  { name: 'atelier8', titleKey: 'home.atelierOther', textKey: '' },
 ];
 const PHOTO_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp'];
 
 // Essaie chaque extension à tour de rôle ; si aucune ne marche, la carte disparaît
 function AtelierCard({ item }) {
+  const { t } = useLanguage();
+  const title = item.titleKey ? t(item.titleKey) : '';
+  const text = item.textKey ? t(item.textKey) : '';
   const [extIndex, setExtIndex] = useState(0);
   if (extIndex >= PHOTO_EXTENSIONS.length) return null;
   return (
@@ -41,16 +41,16 @@ function AtelierCard({ item }) {
       <div className="relative aspect-[4/3] bg-stone-100 dark:bg-stone-800">
         <img
           src={`/atelier/${item.name}.${PHOTO_EXTENSIONS[extIndex]}`}
-          alt={item.title}
+          alt={title}
           loading="lazy"
           onError={() => setExtIndex((i) => i + 1)}
           className="absolute inset-0 h-full w-full object-cover"
         />
       </div>
-      {(item.title || item.text) && (
+      {(title || text) && (
         <div className="p-3 sm:p-4">
-          {item.title && <h4 className="text-sm font-semibold text-zinc-900 dark:text-stone-100">{item.title}</h4>}
-          {item.text && <p className="mt-1 text-xs leading-relaxed text-zinc-500 dark:text-stone-400">{item.text}</p>}
+          {title && <h4 className="text-sm font-semibold text-zinc-900 dark:text-stone-100">{title}</h4>}
+          {text && <p className="mt-1 text-xs leading-relaxed text-zinc-500 dark:text-stone-400">{text}</p>}
         </div>
       )}
     </article>
@@ -58,6 +58,7 @@ function AtelierCard({ item }) {
 }
 
 export default function Home({ onCartOpen }) {
+  const { t } = useLanguage();
   const [homeSearch, setHomeSearch] = useState('');
   const [products, setProducts] = useState([]);
   const [currentBgIdx, setCurrentBgIdx] = useState(0); // ⚡ Indice réactif pour l'image de fond active
@@ -123,10 +124,10 @@ export default function Home({ onCartOpen }) {
             kamershoes Canada 🍁
           </span>
           <h1 className="text-3xl sm:text-4xl md:text-6xl font-serif italic text-white mt-6 mb-5 md:mb-6 tracking-wide drop-shadow-md">
-            Maison du Mocassin & Haute Maroquinerie
+            {t('home.title')}
           </h1>
           <p className="text-zinc-200 dark:text-stone-300 font-light max-w-lg mx-auto mb-10 text-sm md:text-base leading-relaxed drop-shadow-sm">
-            Découvrez nos collections exclusives de mocassins, babouches traditionnelles et sacs de luxe confectionnés à la main avec une finesse artisanale d'exception.
+            {t('home.subtitle')}
           </p>
 
           {/* BARRE DE RECHERCHE INTEGRÉE PREMIUM (FOND REPREND LE FLOU DE LUXE) */}
@@ -138,14 +139,14 @@ export default function Home({ onCartOpen }) {
               type="text"
               value={homeSearch}
               onChange={(e) => setHomeSearch(e.target.value)}
-              placeholder="Que cherchez-vous ? (ex: Croco, Noir…)"
+              placeholder={t('home.searchPlaceholder')}
               className="w-full bg-white/15 dark:bg-stone-900/40 border border-white/20 dark:border-stone-800 text-white focus:border-red-500/50 rounded-xl pl-10 pr-24 py-4 text-base md:text-xs tracking-wide focus:outline-none transition-all placeholder-zinc-300 backdrop-blur-md shadow-lg group-hover:border-white/30"
             />
             <button
               type="submit"
               className="absolute right-2 top-2 bottom-2 bg-white text-zinc-950 hover:bg-red-600 hover:text-white font-bold text-[10px] uppercase tracking-wider px-5 rounded-lg transition-all cursor-pointer active:scale-98"
             >
-              Trouver
+              {t('home.searchButton')}
             </button>
           </form>
 
@@ -153,7 +154,7 @@ export default function Home({ onCartOpen }) {
             to="/catalog" 
             className="bg-white hover:bg-red-600 hover:text-white text-zinc-950 font-semibold text-xs uppercase tracking-wider px-8 sm:px-10 py-4 rounded-xl transition-all shadow-md hover:shadow-xl active:scale-98 cursor-pointer inline-block"
           >
-            Visiter la Boutique
+            {t('home.visitShop')}
           </Link>
         </div>
       </div>
@@ -161,7 +162,7 @@ export default function Home({ onCartOpen }) {
       {/* 🧭 CARROUSEL DÉFILANT AUTOMATIQUE ET INFINI */}
       <div className="w-full py-10 md:py-16 border-t border-zinc-200/40 dark:border-stone-900 bg-transparent">
         <div className="text-center mb-10">
-          <h3 className="text-sm font-medium uppercase tracking-[0.2em] text-zinc-400 dark:text-stone-500">Nos Univers de Prestige</h3>
+          <h3 className="text-sm font-medium uppercase tracking-[0.2em] text-zinc-400 dark:text-stone-500">{t('home.universes')}</h3>
           <div className="h-[1px] w-6 bg-red-600 mx-auto mt-3"></div>
         </div>
 
@@ -172,10 +173,10 @@ export default function Home({ onCartOpen }) {
       {/* 🧵 NOTRE SAVOIR-FAIRE : l'histoire de l'atelier */}
       <section className="mx-auto w-full max-w-5xl px-4 sm:px-6 py-10 md:py-16 border-t border-zinc-200/40 dark:border-stone-900">
         <div className="text-center mb-8">
-          <h3 className="text-sm font-medium uppercase tracking-[0.2em] text-zinc-400 dark:text-stone-500">Notre savoir-faire</h3>
+          <h3 className="text-sm font-medium uppercase tracking-[0.2em] text-zinc-400 dark:text-stone-500">{t('home.knowHow')}</h3>
           <div className="h-[1px] w-6 bg-red-600 mx-auto mt-3"></div>
           <p className="mx-auto mt-6 max-w-xl text-sm md:text-base font-light leading-relaxed text-zinc-600 dark:text-stone-300">
-            Nos mocassins, babouches et sacs sont faits main à Douala, au Cameroun, en cuir véritable, puis expédiés au Canada.
+            {t('home.knowHowText')}
           </p>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
@@ -189,13 +190,13 @@ export default function Home({ onCartOpen }) {
       {products.length > 0 && (
         <section className="mx-auto w-full max-w-[1600px] px-3 sm:px-6 py-10 md:py-16 border-t border-zinc-200/40 dark:border-stone-900">
           <div className="text-center mb-8">
-            <h3 className="text-sm font-medium uppercase tracking-[0.2em] text-zinc-400 dark:text-stone-500">Dernières créations</h3>
+            <h3 className="text-sm font-medium uppercase tracking-[0.2em] text-zinc-400 dark:text-stone-500">{t('home.latest')}</h3>
             <div className="h-[1px] w-6 bg-red-600 mx-auto mt-3"></div>
           </div>
           <ProductGrid products={products.slice(0, 10)} onCartOpen={onCartOpen} />
           <div className="text-center mt-8">
             <Link to="/catalog" className="inline-block rounded-full border border-zinc-300 dark:border-stone-700 px-8 py-3 text-xs font-bold uppercase tracking-wider hover:border-zinc-950 dark:hover:border-stone-100 transition-colors">
-              Voir toute la boutique
+              {t('home.seeAll')}
             </Link>
           </div>
         </section>

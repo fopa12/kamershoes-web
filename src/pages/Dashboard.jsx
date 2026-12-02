@@ -86,6 +86,10 @@ function EditProductModal({ product, token, onClose, onSaved }) {
   const [priceCad, setPriceCad] = useState(String(product.price_cad ?? ''));
   const [material, setMaterial] = useState(product.material || '');
   const [origin, setOrigin] = useState(product.origin || '');
+  const [nameEn, setNameEn] = useState(product.name_en || '');
+  const [descriptionEn, setDescriptionEn] = useState(product.description_en || '');
+  const [materialEn, setMaterialEn] = useState(product.material_en || '');
+  const [originEn, setOriginEn] = useState(product.origin_en || '');
   const [photos, setPhotos] = useState(
     [product.image_url, ...(Array.isArray(product.gallery) ? product.gallery : [])].filter(Boolean)
   );
@@ -164,6 +168,10 @@ function EditProductModal({ product, token, onClose, onSaved }) {
           gallery: photos.slice(1),
           material: material.trim(),
           origin: origin.trim(),
+          name_en: nameEn.trim(),
+          description_en: descriptionEn.trim(),
+          material_en: materialEn.trim(),
+          origin_en: originEn.trim(),
         }),
       });
       const data = await response.json().catch(() => ({}));
@@ -224,6 +232,30 @@ function EditProductModal({ product, token, onClose, onSaved }) {
           </div>
         </div>
 
+        <details className="rounded-lg border border-zinc-200 p-3" open={Boolean(nameEn || descriptionEn || materialEn || originEn)}>
+          <summary className="cursor-pointer text-xs font-semibold text-zinc-600">🇬🇧 Version anglaise (facultatif — sinon le français est affiché)</summary>
+          <div className="mt-3 space-y-3">
+            <div>
+              <label className={label}>Name</label>
+              <input type="text" value={nameEn} onChange={(e) => setNameEn(e.target.value)} className={field} placeholder="Black croc moccasin" />
+            </div>
+            <div>
+              <label className={label}>Description</label>
+              <textarea value={descriptionEn} onChange={(e) => setDescriptionEn(e.target.value)} className={`${field} h-20`} />
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label className={label}>Material</label>
+                <input type="text" value={materialEn} onChange={(e) => setMaterialEn(e.target.value)} className={field} placeholder="Full-grain leather" />
+              </div>
+              <div>
+                <label className={label}>Origin</label>
+                <input type="text" value={originEn} onChange={(e) => setOriginEn(e.target.value)} className={field} placeholder="Douala, Cameroon" />
+              </div>
+            </div>
+          </div>
+        </details>
+
         <div>
           <label className={label}>Photos ({photos.length}/{MAX_PHOTOS})</label>
           <input type="file" accept="image/*" multiple disabled={uploading || saving || photos.length >= MAX_PHOTOS} onChange={handleUpload} className="w-full text-[10px] text-zinc-400" />
@@ -268,6 +300,10 @@ export default function Dashboard() {
   const [photos, setPhotos] = useState([]); // adresses des photos envoyées ; la première = photo principale
   const [material, setMaterial] = useState('');
   const [origin, setOrigin] = useState('Fait main à Douala, Cameroun');
+  const [nameEn, setNameEn] = useState('');
+  const [descriptionEn, setDescriptionEn] = useState('');
+  const [materialEn, setMaterialEn] = useState('');
+  const [originEn, setOriginEn] = useState('Handmade in Douala, Cameroon');
   const [uploading, setUploading] = useState(false);
   const [variants, setVariants] = useState([{ size: 42, color: '', stock: 5 }]);
 
@@ -417,6 +453,10 @@ export default function Dashboard() {
           gallery: photos.slice(1),
           material: material.trim(),
           origin: origin.trim(),
+          name_en: nameEn.trim(),
+          description_en: descriptionEn.trim(),
+          material_en: materialEn.trim(),
+          origin_en: originEn.trim(),
           category,
           is_active: true,
           variants: formattedVariants
@@ -428,6 +468,7 @@ export default function Dashboard() {
 
       alert('🎉 Nouvelle confection ajoutée au catalogue canadien !');
       setName(''); setDescription(''); setPriceCad(''); setPhotos([]); setMaterial('');
+      setNameEn(''); setDescriptionEn(''); setMaterialEn('');
       setVariants([{ size: 42, color: '', stock: 5 }]);
       fetchAdminData(); 
     } catch (err) {
@@ -474,6 +515,15 @@ export default function Dashboard() {
               <input type="text" value={origin} onChange={e => setOrigin(e.target.value)} className="w-full bg-stone-50/50 border border-zinc-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-red-600/30" placeholder="Fait main à Douala, Cameroun" />
             </div>
           </div>
+          <details className="rounded-lg border border-zinc-200 p-2">
+            <summary className="cursor-pointer text-[11px] font-semibold text-zinc-600">🇬🇧 Version anglaise (facultatif)</summary>
+            <div className="mt-2 space-y-2">
+              <input type="text" value={nameEn} onChange={e => setNameEn(e.target.value)} className="w-full bg-stone-50/50 border border-zinc-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-red-600/30" placeholder="Name — Black croc moccasin" />
+              <textarea value={descriptionEn} onChange={e => setDescriptionEn(e.target.value)} className="w-full bg-stone-50/50 border border-zinc-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-red-600/30 h-16" placeholder="Description in English…" />
+              <input type="text" value={materialEn} onChange={e => setMaterialEn(e.target.value)} className="w-full bg-stone-50/50 border border-zinc-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-red-600/30" placeholder="Material — Full-grain leather" />
+              <input type="text" value={originEn} onChange={e => setOriginEn(e.target.value)} className="w-full bg-stone-50/50 border border-zinc-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-red-600/30" placeholder="Origin — Handmade in Douala, Cameroon" />
+            </div>
+          </details>
           <div>
             <label className="block text-[10px] font-bold text-zinc-400 uppercase mb-1">Photos de la pièce ({photos.length}/{MAX_PHOTOS})</label>
             <input type="file" accept="image/*" multiple disabled={uploading || photos.length >= MAX_PHOTOS} onChange={handleImageUpload} className="w-full text-[10px] text-zinc-400" />

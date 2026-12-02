@@ -4,15 +4,17 @@ import { useLocation, useSearchParams } from 'react-router-dom';
 import { API_URL } from '../config';
 import ProductGrid, { ProductGridSkeleton } from '../components/ProductGrid';
 import { SearchIcon } from '../components/Icons';
+import { useLanguage } from '../context/LanguageContext';
 
 const CATEGORIES = [
-  { id: 'all', label: 'Tout' },
-  { id: 'chaussures', label: 'Mocassins' },
-  { id: 'babouches', label: 'Babouches' },
-  { id: 'sacs', label: 'Sacs de luxe' },
+  { id: 'all', labelKey: 'catalog.cat.all' },
+  { id: 'chaussures', labelKey: 'catalog.cat.chaussures' },
+  { id: 'babouches', labelKey: 'catalog.cat.babouches' },
+  { id: 'sacs', labelKey: 'catalog.cat.sacs' },
 ];
 
 export default function Catalog({ onCartOpen }) {
+  const { t } = useLanguage();
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const initialSearch = searchParams.get('q') || (location.state && location.state.initialSearch) || '';
@@ -33,11 +35,11 @@ export default function Catalog({ onCartOpen }) {
         if (activeCategory !== 'all') params.set('category', activeCategory);
         if (search.trim()) params.set('search', search.trim());
         const response = await fetch(`${API_URL}/products/?${params.toString()}`, { signal: controller.signal });
-        if (!response.ok) throw new Error('Chargement impossible');
+        if (!response.ok) throw new Error(t('catalog.loadFailed'));
         const data = await response.json();
         setProducts(Array.isArray(data) ? data : []);
       } catch (err) {
-        if (err.name !== 'AbortError') setError('Impossible de charger les articles. Réessayez dans un instant.');
+        if (err.name !== 'AbortError') setError(t('catalog.loadError'));
       } finally {
         if (!controller.signal.aborted) setLoading(false);
       }
@@ -46,7 +48,7 @@ export default function Catalog({ onCartOpen }) {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [activeCategory, search]);
+  }, [activeCategory, search, t]);
 
   return (
     <div className="mx-auto w-full max-w-[1600px] px-3 py-5 sm:px-6 md:py-8">
@@ -57,7 +59,7 @@ export default function Catalog({ onCartOpen }) {
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Rechercher un article…"
+            placeholder={t('catalog.searchPlaceholder')}
             className="w-full rounded-full border border-zinc-200 bg-stone-100 py-3 pl-11 pr-4 text-base outline-none transition-colors focus:border-red-500 focus:bg-white dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 md:text-sm"
           />
         </div>
@@ -75,7 +77,7 @@ export default function Catalog({ onCartOpen }) {
                   : 'bg-stone-100 text-zinc-700 hover:bg-stone-200 dark:bg-stone-900 dark:text-stone-300'
               }`}
             >
-              {category.label}
+              {t(category.labelKey)}
             </button>
           ))}
         </div>

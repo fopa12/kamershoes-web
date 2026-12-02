@@ -2,9 +2,11 @@
 import React from 'react';
 import { useCart } from '../context/CartContext';
 import { formatSize } from '../utils/sizes';
+import { useLanguage } from '../context/LanguageContext';
 
 export default function CartDrawer({ isOpen, onClose, onProceedToCheckout }) {
   const { cartItems, updateQuantity, removeFromCart, getSubtotal } = useCart();
+  const { t, pick } = useLanguage();
 
   return (
     <div className={`fixed inset-0 z-50 overflow-hidden font-sans transition-all duration-300 ${isOpen ? 'visible' : 'invisible'}`}>
@@ -21,14 +23,14 @@ export default function CartDrawer({ isOpen, onClose, onProceedToCheckout }) {
           {/* 🏷️ En-tête du Panier */}
           <div className="p-6 border-b border-zinc-100 flex items-center justify-between bg-zinc-50/50">
             <h3 className="text-lg font-medium text-zinc-900 flex items-center gap-2">
-              👜 Votre Panier
+              👜 {t('cart.title')}
             </h3>
             <button 
               type="button"
               onClick={onClose}
               className="text-zinc-400 hover:text-zinc-900 text-sm p-2 transition-colors cursor-pointer"
             >
-              Fermer ✕
+              {t('cart.close')}
             </button>
           </div>
 
@@ -36,8 +38,8 @@ export default function CartDrawer({ isOpen, onClose, onProceedToCheckout }) {
           <div className="flex-1 overflow-y-auto p-6 space-y-6">
             {cartItems.length === 0 ? (
               <div className="text-center py-20 text-zinc-400 font-light text-sm">
-                Votre panier est vide pour le moment. <br />
-                <span className="text-xs text-zinc-400 block mt-2">Visitez la boutique pour y ajouter vos coups de cœur !</span>
+                {t('cart.empty')} <br />
+                <span className="text-xs text-zinc-400 block mt-2">{t('cart.emptyHint')}</span>
               </div>
             ) : (
               cartItems.map((item) => (
@@ -45,15 +47,15 @@ export default function CartDrawer({ isOpen, onClose, onProceedToCheckout }) {
                   {/* Photo miniature du produit */}
                   <img 
                     src={item.image_url} 
-                    alt={item.name} 
+                    alt={pick(item, 'name')} 
                     className="w-20 h-16 object-cover rounded-md bg-zinc-50 border border-zinc-200"
                   />
                   
                   {/* Détails de la ligne */}
                   <div className="flex-1">
-                    <h4 className="text-sm font-medium text-zinc-900 line-clamp-1">{item.name}</h4>
+                    <h4 className="text-sm font-medium text-zinc-900 line-clamp-1">{pick(item, 'name')}</h4>
                     <p className="text-[11px] text-amber-700 font-medium mt-0.5 uppercase tracking-wider">
-                      {item.category === 'sacs' ? `Couleur: ${item.color}` : `Pointure: ${formatSize(item.size)}`}
+                      {item.category === 'sacs' ? `${t('cart.color')}: ${item.color}` : `${t('cart.size')}: ${formatSize(item.size)}`}
                     </p>
                     <div className="flex items-center justify-between mt-2">
                       {/* Sélecteur de quantité pro */}
@@ -98,18 +100,18 @@ export default function CartDrawer({ isOpen, onClose, onProceedToCheckout }) {
           {cartItems.length > 0 && (
             <div className="p-6 border-t border-zinc-100 bg-zinc-50">
               <div className="flex items-center justify-between mb-4">
-                <span className="text-sm text-zinc-500 font-light">Sous-total (Hors taxes)</span>
+                <span className="text-sm text-zinc-500 font-light">{t('cart.subtotal')}</span>
                 <span className="text-lg font-bold text-zinc-900">{getSubtotal().toFixed(2)} CAD</span>
               </div>
               <p className="text-[11px] text-zinc-400 font-light mb-6">
-                Les taxes provinciales canadiennes et les frais de livraison seront calculés lors de l'étape de validation.
+                {t('cart.note')}
               </p>
               <button 
                 type="button"
                 onClick={onProceedToCheckout}
                 className="w-full bg-amber-600 hover:bg-amber-700 text-white font-medium py-3.5 rounded-md transition-colors shadow-md hover:shadow-lg text-sm text-center cursor-pointer"
               >
-                Passer à la Caisse
+                {t('cart.checkout')}
               </button>
             </div>
           )}

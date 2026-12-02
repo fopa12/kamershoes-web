@@ -3,6 +3,8 @@ import React, { useEffect, useState } from 'react';
 import { Routes, Route, NavLink, Link, useLocation, useNavigate } from 'react-router-dom';
 import { useCart } from './context/CartContext';
 import { useFavorites } from './context/FavoritesContext';
+import { useLanguage } from './context/LanguageContext';
+import LanguageSwitch from './components/LanguageSwitch';
 import CartDrawer from './components/CartDrawer';
 import { HeartIcon, BagIcon, HomeIcon, GridIcon, UserIcon, MenuIcon, CloseIcon } from './components/Icons';
 import Home from './pages/Home';
@@ -14,12 +16,12 @@ import Dashboard from './pages/Dashboard';
 import Auth from './pages/Auth';
 
 const LINKS = [
-  { to: '/', label: 'Accueil' },
-  { to: '/catalog', label: 'Boutique' },
-  { to: '/favorites', label: 'Mes favoris' },
-  { to: '/auth', label: 'Mon Compte' },
-  { to: '/profile', label: 'Suivi Colis' },
-  { to: '/admin-dashboard', label: 'Gestion' },
+  { to: '/', labelKey: 'nav.home' },
+  { to: '/catalog', labelKey: 'nav.shop' },
+  { to: '/favorites', labelKey: 'nav.favorites' },
+  { to: '/auth', labelKey: 'nav.account' },
+  { to: '/profile', labelKey: 'nav.tracking' },
+  { to: '/admin-dashboard', labelKey: 'nav.admin' },
 ];
 
 function Badge({ n }) {
@@ -36,6 +38,7 @@ function Navbar({ onCartOpen, isDark, onToggleDark }) {
   const { getItemsCount } = useCart();
   const { count } = useFavorites();
   const location = useLocation();
+  const { t } = useLanguage();
 
   // Le menu se referme à chaque changement de page
   useEffect(() => setMenuOpen(false), [location.pathname]);
@@ -59,27 +62,28 @@ function Navbar({ onCartOpen, isDark, onToggleDark }) {
                 }`
               }
             >
-              {link.label}
+              {t(link.labelKey)}
             </NavLink>
           ))}
         </nav>
 
         <div className="flex items-center gap-1">
-          <button type="button" onClick={onToggleDark} aria-label="Changer le thème" className="flex h-10 w-10 items-center justify-center rounded-full text-lg hover:bg-stone-100 dark:hover:bg-stone-900">
+          <LanguageSwitch className="mr-1 hidden md:inline-flex" />
+          <button type="button" onClick={onToggleDark} aria-label={t('nav.theme')} className="flex h-10 w-10 items-center justify-center rounded-full text-lg hover:bg-stone-100 dark:hover:bg-stone-900">
             {isDark ? '☀️' : '🌙'}
           </button>
-          <Link to="/favorites" aria-label="Favoris" className="relative hidden h-10 w-10 items-center justify-center rounded-full text-zinc-800 hover:bg-stone-100 dark:text-stone-200 dark:hover:bg-stone-900 md:flex">
+          <Link to="/favorites" aria-label={t('nav.favoritesShort')} className="relative hidden h-10 w-10 items-center justify-center rounded-full text-zinc-800 hover:bg-stone-100 dark:text-stone-200 dark:hover:bg-stone-900 md:flex">
             <HeartIcon size={20} />
             <Badge n={count} />
           </Link>
-          <button type="button" onClick={onCartOpen} aria-label="Panier" className="relative flex h-10 w-10 items-center justify-center rounded-full text-zinc-800 hover:bg-stone-100 dark:text-stone-200 dark:hover:bg-stone-900">
+          <button type="button" onClick={onCartOpen} aria-label={t('nav.cart')} className="relative flex h-10 w-10 items-center justify-center rounded-full text-zinc-800 hover:bg-stone-100 dark:text-stone-200 dark:hover:bg-stone-900">
             <BagIcon size={20} />
             <Badge n={getItemsCount()} />
           </button>
           <button
             type="button"
             onClick={() => setMenuOpen((open) => !open)}
-            aria-label={menuOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
+            aria-label={menuOpen ? t('nav.closeMenu') : t('nav.openMenu')}
             aria-expanded={menuOpen}
             className="flex h-10 w-10 items-center justify-center rounded-full text-zinc-800 hover:bg-stone-100 dark:text-stone-200 dark:hover:bg-stone-900 md:hidden"
           >
@@ -100,9 +104,12 @@ function Navbar({ onCartOpen, isDark, onToggleDark }) {
                 `block rounded-xl px-4 py-3.5 text-base font-medium ${isActive ? 'bg-stone-100 text-red-600 dark:bg-stone-900' : 'text-zinc-800 dark:text-stone-200'}`
               }
             >
-              {link.label}
+              {t(link.labelKey)}
             </NavLink>
           ))}
+          <div className="px-4 py-3">
+            <LanguageSwitch />
+          </div>
         </nav>
       )}
     </header>
@@ -111,27 +118,29 @@ function Navbar({ onCartOpen, isDark, onToggleDark }) {
 
 // Barre fixe en bas de l'écran (téléphone seulement)
 function BottomNav({ onCartOpen }) {
+  const { t } = useLanguage();
   const { getItemsCount } = useCart();
   const { count } = useFavorites();
   const item = 'relative flex flex-1 flex-col items-center gap-0.5 py-2 text-[10px] font-medium';
   const cls = ({ isActive }) => `${item} ${isActive ? 'text-red-600' : 'text-zinc-500 dark:text-stone-400'}`;
   return (
     <nav className="fixed inset-x-0 bottom-0 z-40 flex border-t border-zinc-100 bg-white pb-[env(safe-area-inset-bottom)] dark:border-stone-800 dark:bg-stone-950 md:hidden">
-      <NavLink to="/" end className={cls}><HomeIcon size={22} />Accueil</NavLink>
-      <NavLink to="/catalog" className={cls}><GridIcon size={22} />Boutique</NavLink>
+      <NavLink to="/" end className={cls}><HomeIcon size={22} />{t('nav.home')}</NavLink>
+      <NavLink to="/catalog" className={cls}><GridIcon size={22} />{t('nav.shop')}</NavLink>
       <NavLink to="/favorites" className={cls}>
-        <span className="relative"><HeartIcon size={22} /><Badge n={count} /></span>Favoris
+        <span className="relative"><HeartIcon size={22} /><Badge n={count} /></span>{t('nav.favoritesShort')}
       </NavLink>
       <button type="button" onClick={onCartOpen} className={`${item} text-zinc-500 dark:text-stone-400`}>
-        <span className="relative"><BagIcon size={22} /><Badge n={getItemsCount()} /></span>Panier
+        <span className="relative"><BagIcon size={22} /><Badge n={getItemsCount()} /></span>{t('nav.cart')}
       </button>
-      <NavLink to="/auth" className={cls}><UserIcon size={22} />Compte</NavLink>
+      <NavLink to="/auth" className={cls}><UserIcon size={22} />{t('nav.accountShort')}</NavLink>
     </nav>
   );
 }
 
 export default function App() {
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [darkMode, setDarkMode] = useState(() => {
     try {
@@ -173,7 +182,7 @@ export default function App() {
           </Routes>
         </main>
         <footer className="border-t border-zinc-100 px-4 py-8 text-center text-xs text-zinc-400 dark:border-stone-800">
-          © {new Date().getFullYear()} kamershoes Canada — Maroquinerie d'excellence
+          © {new Date().getFullYear()} kamershoes Canada — {t('footer.tagline')}
         </footer>
         <CartDrawer isOpen={isCartOpen} onClose={() => setIsCartOpen(false)} onProceedToCheckout={handleProceedToCheckout} />
         <BottomNav onCartOpen={openCart} />

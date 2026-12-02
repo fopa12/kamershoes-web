@@ -4,8 +4,10 @@ import { Link } from 'react-router-dom';
 import { API_URL } from '../config';
 import { useFavorites } from '../context/FavoritesContext';
 import ProductGrid, { ProductGridSkeleton } from '../components/ProductGrid';
+import { useLanguage } from '../context/LanguageContext';
 
 export default function Favorites({ onCartOpen }) {
+  const { t } = useLanguage();
   const { favoriteIds } = useFavorites();
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -32,14 +34,14 @@ export default function Favorites({ onCartOpen }) {
 
   return (
     <div className="mx-auto w-full max-w-[1600px] px-3 py-6 sm:px-6 md:py-10">
-      <h1 className="mb-6 font-serif text-3xl italic text-zinc-950 dark:text-stone-100">Mes favoris</h1>
+      <h1 className="mb-6 font-serif text-3xl italic text-zinc-950 dark:text-stone-100">{t('fav.title')}</h1>
       {loading ? (
         <ProductGridSkeleton count={5} />
       ) : favorites.length === 0 ? (
         <div className="py-16 text-center">
-          <p className="text-sm text-zinc-500 dark:text-stone-400">Touchez le ♥ d'un article pour le retrouver ici.</p>
+          <p className="text-sm text-zinc-500 dark:text-stone-400">{t('fav.empty')}</p>
           <Link to="/catalog" className="mt-5 inline-block rounded-full bg-zinc-950 px-6 py-3 text-xs font-bold uppercase tracking-wider text-white">
-            Découvrir la boutique
+            {t('fav.discover')}
           </Link>
         </div>
       ) : (
