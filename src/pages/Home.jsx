@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { API_URL } from '../config';
 import ProductSlider from '../components/ProductSlider';
 import ProductGrid from '../components/ProductGrid';
+import CategoryTiles from '../components/CategoryTiles';
 import { useLanguage } from '../context/LanguageContext';
 
 // 🌾 IMPORTATION SÉCURISÉE ET CLOISONNÉE DES 6 PHOTOS DE VOTRE ORDINATEUR
@@ -166,7 +167,16 @@ export default function Home({ onCartOpen }) {
           <div className="h-[1px] w-6 bg-red-600 mx-auto mt-3"></div>
         </div>
 
-        {/* 🔄 BANDEAU DE DÉFILEMENT : se met en pause au survol, flèches au survol, balayage tactile */}
+        {/* 🗂️ TUILES DE CATÉGORIES (photo en fond, titre centré) */}
+        <CategoryTiles products={products} />
+      </div>
+
+      {/* 🔄 BANDEAU DE DÉFILEMENT : se met en pause au survol, flèches au survol, balayage tactile */}
+      <div className="w-full pb-10 md:pb-16">
+        <div className="text-center mb-6">
+          <h3 className="text-sm font-medium uppercase tracking-[0.2em] text-zinc-400 dark:text-stone-500">{t('home.ourWork')}</h3>
+          <div className="h-[1px] w-6 bg-red-600 mx-auto mt-3"></div>
+        </div>
         <ProductSlider products={products} getHref={() => '/catalog'} />
       </div>
 

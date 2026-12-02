@@ -22,7 +22,11 @@ export default function Catalog({ onCartOpen }) {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [activeCategory, setActiveCategory] = useState('all');
+  // Une tuile de l'accueil ouvre la boutique sur sa catégorie : /catalog?category=sacs
+  const requestedCategory = searchParams.get('category');
+  const [activeCategory, setActiveCategory] = useState(
+    CATEGORIES.some((c) => c.id === requestedCategory) ? requestedCategory : 'all',
+  );
   const [search, setSearch] = useState(initialSearch);
 
   useEffect(() => {
