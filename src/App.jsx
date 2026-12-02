@@ -6,6 +6,7 @@ import { useFavorites } from './context/FavoritesContext';
 import { useLanguage } from './context/LanguageContext';
 import { useAuth } from './context/AuthContext';
 import LanguageSwitch from './components/LanguageSwitch';
+import Footer from './components/Footer';
 import CartDrawer from './components/CartDrawer';
 import { HeartIcon, BagIcon, HomeIcon, GridIcon, UserIcon, MenuIcon, CloseIcon } from './components/Icons';
 import Home from './pages/Home';
@@ -216,9 +217,7 @@ export default function App() {
             <Route path="/reset-password" element={<ResetPassword />} />
           </Routes>
         </main>
-        <footer className="border-t border-zinc-100 px-4 py-8 text-center text-xs text-zinc-400 dark:border-stone-800">
-          © {new Date().getFullYear()} kamershoes Canada — {t('footer.tagline')}
-        </footer>
+        <Footer />
         <CartDrawer isOpen={isCartOpen} onClose={() => setIsCartOpen(false)} onProceedToCheckout={handleProceedToCheckout} />
         <BottomNav onCartOpen={openCart} />
       </div>
