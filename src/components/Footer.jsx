@@ -2,6 +2,8 @@
 // Bas de page : sombre, compact, en colonnes (4 sur ordinateur, 2 sur téléphone).
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { FaFacebookF, FaWhatsapp } from 'react-icons/fa';
+import { SiGmail } from 'react-icons/si';
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
 import LanguageSwitch from './LanguageSwitch';
@@ -10,6 +12,9 @@ import LanguageSwitch from './LanguageSwitch';
 const FACEBOOK_URL = 'https://www.facebook.com/share/1KgHQJ3Wdw/';
 const WHATSAPP_URL = 'https://wa.me/237655576747';
 const CONTACT_EMAIL = 'fopsimella@gmail.com';
+
+const iconButton =
+  'flex h-9 w-9 items-center justify-center rounded-full border border-stone-700 text-stone-300 transition-colors hover:border-white hover:text-white';
 
 const linkClass = 'block py-1 text-stone-400 transition-colors hover:text-white';
 const headingClass = 'mb-2 text-[11px] font-semibold uppercase tracking-wider text-stone-200';
@@ -42,9 +47,11 @@ export default function Footer() {
 
         <div>
           <h4 className={headingClass}>{t('foot.contact')}</h4>
-          <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className={linkClass}>WhatsApp</a>
-          <a href={FACEBOOK_URL} target="_blank" rel="noopener noreferrer" className={linkClass}>Facebook</a>
-          <a href={`mailto:${CONTACT_EMAIL}`} className={`${linkClass} break-all`}>{CONTACT_EMAIL}</a>
+          <div className="flex gap-2 pt-1">
+            <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" title="WhatsApp" className={iconButton}><FaWhatsapp size={18} /></a>
+            <a href={FACEBOOK_URL} target="_blank" rel="noopener noreferrer" aria-label="Facebook" title="Facebook" className={iconButton}><FaFacebookF size={16} /></a>
+            <a href={`mailto:${CONTACT_EMAIL}`} aria-label={CONTACT_EMAIL} title={CONTACT_EMAIL} className={iconButton}><SiGmail size={16} /></a>
+          </div>
         </div>
 
         <div>
@@ -56,7 +63,7 @@ export default function Footer() {
       </div>
 
       <div className="border-t border-stone-800 px-6 py-4 text-center text-[11px] text-stone-500">
-        © {new Date().getFullYear()} kamershoes Canada — {t('foot.rights')}
+        © {new Date().getFullYear()} kamershoes Canada — {t('foot.rights')} · {t('foot.credit')} <span className="font-medium text-stone-300">Fopa-tech</span>
       </div>
     </footer>
   );
