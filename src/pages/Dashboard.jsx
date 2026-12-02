@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { API_URL } from '../config';
+import { useCategories } from '../context/CategoriesContext';
 
 // 🚚 LIGNE LOGISTIQUE (définie hors du tableau de bord pour ne pas perdre la saisie à chaque mise à jour)
 function OrderShippingRow({ order, token, onRefresh }) {
@@ -114,7 +115,12 @@ const noEnter = (e) => {
 };
 
 function VariantsEditor({ product, token, onChanged }) {
-  const isBag = product.category === 'sacs';
+  const { sizeTypeOf } = useCategories();
+  const sizeType = sizeTypeOf(product.category);
+  const isColor = sizeType === 'color';
+  const isWaist = sizeType === 'waist';
+  const isNone = sizeType === 'none';
+  const [minSize, maxSize] = isWaist ? [50, 200] : [20, 60];
   const toRows = (variants) =>
     (variants || []).map((v) => ({
       id: v.id,
@@ -143,12 +149,15 @@ function VariantsEditor({ product, token, onChanged }) {
   const buildPayload = (row) => {
     const stock = Number(row.stock);
     if (row.stock === '' || !Number.isInteger(stock) || stock < 0) throw new Error('Le stock doit être un nombre entier (0 ou plus).');
-    if (isBag) {
-      if (!String(row.color).trim()) throw new Error('Indiquez la couleur du sac.');
+    if (isNone) return { stock };
+    if (isColor) {
+      if (!String(row.color).trim()) throw new Error('Indiquez la couleur.');
       return { color: String(row.color).trim(), stock };
     }
     const size = Number(row.size);
-    if (row.size === '' || !Number.isInteger(size) || size < 20 || size > 60) throw new Error('Indiquez une pointure entre 20 et 60.');
+    if (row.size === '' || !Number.isInteger(size) || size < minSize || size > maxSize) {
+      throw new Error(isWaist ? `Indiquez un tour de taille entre ${minSize} et ${maxSize} cm.` : `Indiquez une pointure entre ${minSize} et ${maxSize}.`);
+    }
     return { size, stock };
   };
 
@@ -171,7 +180,7 @@ function VariantsEditor({ product, token, onChanged }) {
   };
 
   const removeRow = async (row) => {
-    const name = isBag ? row.color : `la pointure ${row.size}`;
+    const name = isNone ? 'cette ligne' : isColor ? row.color : isWaist ? `le tour de taille ${row.size} cm` : `la pointure ${row.size}`;
     if (!window.confirm(`Retirer ${name} de cet article ?`)) return;
     setMsg({ type: '', text: '' });
     setBusy(row.id);
@@ -205,11 +214,11 @@ function VariantsEditor({ product, token, onChanged }) {
   };
 
   const input = 'w-full min-w-0 rounded-md border border-zinc-200 bg-white px-2 py-1.5 text-xs focus:border-red-600/30 focus:outline-none';
-  const keyLabel = isBag ? 'Couleur' : 'Pointure (EU)';
+  const keyLabel = isColor ? 'Couleur' : isWaist ? 'Tour de taille (cm)' : isNone ? 'Modèle' : 'Pointure (EU)';
 
   return (
     <div className="rounded-lg border border-zinc-200 p-3">
-      <p className="mb-2 text-[10px] font-bold uppercase text-zinc-400">{isBag ? 'Couleurs & stocks' : 'Pointures & stocks'}</p>
+      <p className="mb-2 text-[10px] font-bold uppercase text-zinc-400">{isColor ? 'Couleurs & stocks' : isWaist ? 'Tailles (cm) & stocks' : isNone ? 'Stock' : 'Pointures & stocks'}</p>
       {msg.text && (
         <p className={`mb-2 text-[11px] ${msg.type === 'ok' ? 'text-emerald-700' : 'text-red-600'}`}>{msg.type === 'err' ? '⚠️ ' : ''}{msg.text}</p>
       )}
@@ -217,15 +226,17 @@ function VariantsEditor({ product, token, onChanged }) {
         <div className="grid grid-cols-[minmax(0,1fr)_5rem_auto] gap-2 text-[9px] font-bold uppercase text-zinc-400">
           <span>{keyLabel}</span><span>Stock</span><span className="w-[4.5rem]" />
         </div>
-        {rows.length === 0 && <p className="text-[11px] text-zinc-400">Aucune taille pour l'instant : ajoutez-en une ci-dessous.</p>}
+        {rows.length === 0 && <p className="text-[11px] text-zinc-400">Aucune ligne pour l'instant : ajoutez-en une ci-dessous.</p>}
         {rows.map((row) => {
           const dirty = `${row.size}|${row.color}|${row.stock}` !== row.orig;
           return (
             <div key={row.id} className="grid grid-cols-[minmax(0,1fr)_5rem_auto] items-center gap-2">
-              {isBag ? (
+              {isNone ? (
+                <span className="text-xs text-zinc-500">Taille unique</span>
+              ) : isColor ? (
                 <input type="text" value={row.color} onKeyDown={noEnter} onChange={(e) => setRow(row.id, 'color', e.target.value)} className={input} />
               ) : (
-                <input type="number" min="20" max="60" value={row.size} onKeyDown={noEnter} onChange={(e) => setRow(row.id, 'size', e.target.value)} className={input} />
+                <input type="number" min={minSize} max={maxSize} value={row.size} onKeyDown={noEnter} onChange={(e) => setRow(row.id, 'size', e.target.value)} className={input} />
               )}
               <input type="number" min="0" value={row.stock} onKeyDown={noEnter} onChange={(e) => setRow(row.id, 'stock', e.target.value)} className={input} />
               <div className="flex w-[4.5rem] gap-1">
@@ -236,10 +247,12 @@ function VariantsEditor({ product, token, onChanged }) {
           );
         })}
         <div className="grid grid-cols-[minmax(0,1fr)_5rem_auto] items-center gap-2 border-t border-dashed border-zinc-200 pt-2">
-          {isBag ? (
+          {isNone ? (
+            <span className="text-xs text-zinc-400">—</span>
+          ) : isColor ? (
             <input type="text" placeholder="Nouvelle couleur" value={fresh.color} onKeyDown={noEnter} onChange={(e) => setFresh({ ...fresh, color: e.target.value })} className={input} />
           ) : (
-            <input type="number" min="20" max="60" placeholder="Nouvelle pointure" value={fresh.size} onKeyDown={noEnter} onChange={(e) => setFresh({ ...fresh, size: e.target.value })} className={input} />
+            <input type="number" min={minSize} max={maxSize} placeholder={isWaist ? 'Nouveau tour de taille' : 'Nouvelle pointure'} value={fresh.size} onKeyDown={noEnter} onChange={(e) => setFresh({ ...fresh, size: e.target.value })} className={input} />
           )}
           <input type="number" min="0" value={fresh.stock} onKeyDown={noEnter} onChange={(e) => setFresh({ ...fresh, stock: e.target.value })} className={input} />
           <button type="button" disabled={busy === 'new'} onClick={addRow} className="w-[4.5rem] rounded-md border border-zinc-300 py-1.5 text-[10px] font-bold uppercase text-zinc-700 hover:border-zinc-950 cursor-pointer">+ Ajouter</button>
@@ -458,7 +471,121 @@ function EditProductModal({ product, token, onClose, onSaved, onVariantsChanged 
   );
 }
 
+// 🗂️ GESTION DES CATÉGORIES : créer, renommer, supprimer un type d'article sans toucher au code
+const SIZE_TYPE_LABELS = {
+  shoe: 'Pointure (chaussures)',
+  waist: 'Tour de taille en cm (ceintures)',
+  color: 'Couleur (sacs, portefeuilles…)',
+  none: 'Modèle unique (stock seulement)',
+};
+
+function CategoryRow({ category, token, onChanged }) {
+  const [nameFr, setNameFr] = useState(category.name_fr);
+  const [nameEn, setNameEn] = useState(category.name_en || '');
+  const [sizeType, setSizeType] = useState(category.size_type);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const dirty = nameFr !== category.name_fr || nameEn !== (category.name_en || '') || sizeType !== category.size_type;
+
+  const call = async (method, body) => {
+    const response = await fetch(`${API_URL}/categories/${category.id}`, {
+      method,
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'Action impossible.');
+  };
+
+  const save = async () => {
+    setBusy(true); setMsg('');
+    try {
+      await call('PATCH', { name_fr: nameFr, name_en: nameEn, size_type: sizeType });
+      setMsg('Enregistré ✓');
+      onChanged();
+    } catch (err) { setMsg(`⚠️ ${err.message}`); } finally { setBusy(false); }
+  };
+
+  const remove = async () => {
+    if (!window.confirm(`Supprimer la catégorie « ${category.name_fr} » ?`)) return;
+    setBusy(true); setMsg('');
+    try {
+      await call('DELETE');
+      onChanged();
+    } catch (err) { setMsg(`⚠️ ${err.message}`); } finally { setBusy(false); }
+  };
+
+  const field = 'w-full min-w-0 rounded-md border border-zinc-200 bg-white px-2 py-1.5 text-xs focus:border-red-600/30 focus:outline-none';
+  return (
+    <div className="space-y-1.5 rounded-lg border border-zinc-200 p-2">
+      <div className="grid grid-cols-2 gap-2">
+        <input value={nameFr} onChange={(e) => setNameFr(e.target.value)} className={field} placeholder="Nom (français)" />
+        <input value={nameEn} onChange={(e) => setNameEn(e.target.value)} className={field} placeholder="Name (English)" />
+      </div>
+      <div className="flex items-center gap-2">
+        <select value={sizeType} onChange={(e) => setSizeType(e.target.value)} className={`${field} flex-1`}>
+          {Object.entries(SIZE_TYPE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select>
+        <button type="button" disabled={!dirty || busy} onClick={save} className="rounded-md bg-zinc-950 px-3 py-1.5 text-[10px] font-bold uppercase text-white hover:bg-red-600 disabled:opacity-30 cursor-pointer">OK</button>
+        <button type="button" disabled={busy} onClick={remove} aria-label="Supprimer la catégorie" className="rounded-md px-1.5 text-sm text-zinc-400 hover:bg-red-50 hover:text-red-600 cursor-pointer">🗑️</button>
+      </div>
+      {msg && <p className={`text-[11px] ${msg.startsWith('⚠️') ? 'text-red-600' : 'text-emerald-700'}`}>{msg}</p>}
+    </div>
+  );
+}
+
+function CategoriesManager({ token }) {
+  const { categories, refresh } = useCategories();
+  const [nameFr, setNameFr] = useState('');
+  const [nameEn, setNameEn] = useState('');
+  const [sizeType, setSizeType] = useState('color');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+
+  const create = async (e) => {
+    e.preventDefault();
+    setBusy(true); setMsg('');
+    try {
+      const response = await fetch(`${API_URL}/categories/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ name_fr: nameFr, name_en: nameEn, size_type: sizeType }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'Création impossible.');
+      setNameFr(''); setNameEn('');
+      setMsg('Catégorie créée ✓ Elle est déjà disponible dans la liste « Catégorie » ci-dessous.');
+      refresh();
+    } catch (err) { setMsg(`⚠️ ${err.message}`); } finally { setBusy(false); }
+  };
+
+  const field = 'w-full min-w-0 rounded-md border border-zinc-200 bg-white px-2 py-1.5 text-xs focus:border-red-600/30 focus:outline-none';
+  return (
+    <details className="mb-4 rounded-xl border border-zinc-200 bg-stone-50/50 p-3">
+      <summary className="cursor-pointer text-[11px] font-bold uppercase tracking-wider text-zinc-700">🗂️ Gérer les catégories ({categories.length})</summary>
+      <div className="mt-3 space-y-2">
+        {categories.filter((c) => c.id).map((c) => (
+          <CategoryRow key={`${c.id}-${c.name_fr}-${c.name_en}-${c.size_type}`} category={c} token={token} onChanged={refresh} />
+        ))}
+        <form onSubmit={create} className="space-y-1.5 border-t border-dashed border-zinc-300 pt-3">
+          <p className="text-[10px] font-bold uppercase text-zinc-400">Nouvelle catégorie</p>
+          <div className="grid grid-cols-2 gap-2">
+            <input required minLength={2} value={nameFr} onChange={(e) => setNameFr(e.target.value)} className={field} placeholder="Nom (ex : Casquettes)" />
+            <input value={nameEn} onChange={(e) => setNameEn(e.target.value)} className={field} placeholder="Name (ex: Caps)" />
+          </div>
+          <select value={sizeType} onChange={(e) => setSizeType(e.target.value)} className={field}>
+            {Object.entries(SIZE_TYPE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+          <button type="submit" disabled={busy} className="w-full rounded-md border border-zinc-300 py-1.5 text-[10px] font-bold uppercase text-zinc-700 hover:border-zinc-950 cursor-pointer">+ Créer la catégorie</button>
+        </form>
+        {msg && <p className={`text-[11px] ${msg.startsWith('⚠️') ? 'text-red-600' : 'text-emerald-700'}`}>{msg}</p>}
+      </div>
+    </details>
+  );
+}
+
 export default function Dashboard() {
+  const { categories, sizeTypeOf, categoryName } = useCategories();
   const [products, setProducts] = useState([]);
   const [orders, setOrders] = useState([]); // 🧾 État réactif pour stocker le registre logistique
   const [loading, setLoading] = useState(true);
@@ -478,6 +605,13 @@ export default function Dashboard() {
   const [originEn, setOriginEn] = useState('Handmade in Douala, Cameroon');
   const [uploading, setUploading] = useState(false);
   const [variants, setVariants] = useState([{ size: 42, color: '', stock: 5 }]);
+  const sizeType = sizeTypeOf(category);
+  const blankVariant = (type) => ({ size: type === 'shoe' ? 42 : type === 'waist' ? 90 : '', color: '', stock: 5 });
+  // Changer de catégorie remet les lignes de taille à zéro (les types de taille diffèrent)
+  const handleCategoryChange = (slug) => {
+    setCategory(slug);
+    setVariants([blankVariant(sizeTypeOf(slug))]);
+  };
 
   const [editing, setEditing] = useState(null); // article en cours de modification
   const navigate = useNavigate();
@@ -591,7 +725,7 @@ export default function Dashboard() {
     setPhotos((previous) => [previous[index], ...previous.filter((_, i) => i !== index)]);
 
   const handleAddVariant = () => {
-    setVariants([...variants, { size: category === 'sacs' ? '' : 42, color: '', stock: 5 }]);
+    setVariants([...variants, blankVariant(sizeType)]);
   };
 
   // Retire une ligne ajoutée par erreur (il en reste toujours au moins une)
@@ -610,8 +744,8 @@ export default function Dashboard() {
     setError('');
 
     const formattedVariants = variants.map(v => ({
-      size: category === 'sacs' ? null : parseInt(v.size),
-      color: category === 'sacs' ? v.color : null,
+      size: sizeType === 'shoe' || sizeType === 'waist' ? parseInt(v.size) : null,
+      color: sizeType === 'color' ? v.color : null,
       stock: parseInt(v.stock)
     }));
 
@@ -659,6 +793,7 @@ export default function Dashboard() {
       {/* 🛠️ PANNEAU A : LE FORMULAIRE DE CRÉATION (À gauche) */}
       <div className="xl:col-span-1 bg-white p-4 sm:p-6 rounded-2xl border border-zinc-100 shadow-sm h-fit">
         <h3 className="text-sm font-bold uppercase tracking-wider text-zinc-900 border-b border-zinc-100 pb-3 mb-4">⚒️ Ajouter une confection</h3>
+        <CategoriesManager token={token} />
         <form onSubmit={handleProductSubmit} className="space-y-4">
           <div>
             <label className="block text-[10px] font-bold text-zinc-400 uppercase mb-1">Nom du modèle</label>
@@ -675,10 +810,8 @@ export default function Dashboard() {
             </div>
             <div>
               <label className="block text-[10px] font-bold text-zinc-400 uppercase mb-1">Catégorie</label>
-              <select value={category} onChange={e => setCategory(e.target.value)} className="w-full bg-stone-50/50 border border-zinc-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-red-600/30">
-                <option value="chaussures">Mocassin</option>
-                <option value="babouches">Babouche</option>
-                <option value="sacs">Sac de Luxe</option>
+              <select value={category} onChange={e => handleCategoryChange(e.target.value)} className="w-full bg-stone-50/50 border border-zinc-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-red-600/30">
+                {categories.map((c) => <option key={c.slug} value={c.slug}>{c.name_fr}</option>)}
               </select>
             </div>
           </div>
@@ -730,7 +863,11 @@ export default function Dashboard() {
             <div className="space-y-1.5 max-h-48 overflow-y-auto overflow-x-hidden pr-1">
               {variants.map((v, index) => (
                 <div key={index} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2 bg-stone-50/50 p-2 rounded-xl border border-zinc-100">
-                  <input type="text" required value={category === 'sacs' ? v.color : v.size} onChange={e => handleVariantChange(index, category === 'sacs' ? 'color' : 'size', e.target.value)} className="w-full min-w-0 bg-white border border-zinc-200 rounded-md px-2 py-1 text-[11px]" placeholder={category === 'sacs' ? "Noir" : "42"} />
+                  {sizeType === 'none' ? (
+                    <span className="px-1 text-[11px] text-zinc-500">Taille unique</span>
+                  ) : (
+                    <input type={sizeType === 'color' ? 'text' : 'number'} required value={sizeType === 'color' ? v.color : v.size} onChange={e => handleVariantChange(index, sizeType === 'color' ? 'color' : 'size', e.target.value)} className="w-full min-w-0 bg-white border border-zinc-200 rounded-md px-2 py-1 text-[11px]" placeholder={sizeType === 'color' ? 'Noir' : sizeType === 'waist' ? '90 (cm)' : '42'} />
+                  )}
                   <input type="number" required value={v.stock} onChange={e => handleVariantChange(index, 'stock', e.target.value)} className="w-full min-w-0 bg-white border border-zinc-200 rounded-md px-2 py-1 text-[11px]" placeholder="5" />
                   <button type="button" onClick={() => handleRemoveVariant(index)} disabled={variants.length <= 1} aria-label="Retirer cette ligne" title={variants.length <= 1 ? 'Il faut au moins une ligne' : 'Retirer cette ligne'} className="rounded-md px-1.5 py-1 text-sm text-zinc-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-zinc-400 cursor-pointer">🗑️</button>
                 </div>
@@ -755,12 +892,12 @@ export default function Dashboard() {
             {products.map(product => (
               <div key={product.id} className="py-3 flex flex-wrap sm:flex-nowrap items-center gap-y-2 text-xs hover:bg-stone-50/40 px-2 rounded-xl transition-colors">
                 <div className="h-12 w-12 shrink-0 bg-zinc-50 border rounded-lg overflow-hidden flex items-center justify-center p-1"><img src={product.image_url} alt="" className="max-h-full max-w-full object-contain" /></div>
-                <div className="flex-1 min-w-0 pl-3"><h4 className="font-medium text-zinc-800 truncate">{product.name}</h4><span className="text-[9px] uppercase tracking-wider text-zinc-400">{product.category}</span></div>
+                <div className="flex-1 min-w-0 pl-3"><h4 className="font-medium text-zinc-800 truncate">{product.name}</h4><span className="text-[9px] uppercase tracking-wider text-zinc-400">{categoryName(product.category) || product.category}</span></div>
                 
                 <div className="order-last sm:order-none w-full sm:w-36 space-y-0.5 text-right sm:pr-4">
                   {product.variants && product.variants.map(v => (
                     <div key={v.id} className="flex justify-between text-[10px] bg-stone-50/50 px-1.5 py-0.5 rounded border border-zinc-100/50">
-                      <span className="text-zinc-400">{product.category === 'sacs' ? v.color : `T:${v.size}`}</span>
+                      <span className="text-zinc-400">{(() => { const st = sizeTypeOf(product.category); return st === 'color' ? v.color : st === 'waist' ? `${v.size} cm` : st === 'none' ? 'Unique' : `T:${v.size}`; })()}</span>
                       <span className={v.stock <= 0 ? "text-red-500 font-bold" : "text-emerald-700 font-medium"}>{v.stock} u</span>
                     </div>
                   ))}

@@ -1,11 +1,13 @@
 // frontend/src/components/CartDrawer.jsx
 import React from 'react';
 import { useCart } from '../context/CartContext';
-import { formatSize } from '../utils/sizes';
+import { useCategories } from '../context/CategoriesContext';
+import { cartVariantLine } from '../utils/variants';
 import { useLanguage } from '../context/LanguageContext';
 
 export default function CartDrawer({ isOpen, onClose, onProceedToCheckout }) {
   const { cartItems, updateQuantity, removeFromCart, getSubtotal } = useCart();
+  const { sizeTypeOf } = useCategories();
   const { t, pick } = useLanguage();
 
   return (
@@ -55,7 +57,7 @@ export default function CartDrawer({ isOpen, onClose, onProceedToCheckout }) {
                   <div className="flex-1">
                     <h4 className="text-sm font-medium text-zinc-900 line-clamp-1">{pick(item, 'name')}</h4>
                     <p className="text-[11px] text-amber-700 font-medium mt-0.5 uppercase tracking-wider">
-                      {item.category === 'sacs' ? `${t('cart.color')}: ${item.color}` : `${t('cart.size')}: ${formatSize(item.size)}`}
+                      {cartVariantLine(item, sizeTypeOf(item.category), t)}
                     </p>
                     <div className="flex items-center justify-between mt-2">
                       {/* Sélecteur de quantité pro */}
@@ -121,3 +123,4 @@ export default function CartDrawer({ isOpen, onClose, onProceedToCheckout }) {
     </div>
   );
 }
+

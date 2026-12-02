@@ -5,13 +5,8 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { API_URL } from '../config';
 import { useLanguage } from '../context/LanguageContext';
+import { useCategories } from '../context/CategoriesContext';
 import { optimizeImage } from '../utils/images';
-
-const COLLECTIONS = [
-  { id: 'chaussures', labelKey: 'catalog.cat.chaussures' },
-  { id: 'babouches', labelKey: 'catalog.cat.babouches' },
-  { id: 'sacs', labelKey: 'catalog.cat.sacs' },
-];
 
 // Une case du collage : photo, ou fond neutre s'il n'y a pas assez d'articles
 function Cell({ product, className }) {
@@ -35,6 +30,7 @@ function Cell({ product, className }) {
 
 export default function Collections() {
   const { t } = useLanguage();
+  const { categories, categoryName } = useCategories();
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -56,8 +52,8 @@ export default function Collections() {
     return () => controller.abort();
   }, [t]);
 
-  const groups = COLLECTIONS.map((collection) => {
-    const items = products.filter((p) => p.category === collection.id);
+  const groups = categories.map((collection) => {
+    const items = products.filter((p) => p.category === collection.slug);
     return { ...collection, items, withPhoto: items.filter((p) => p.image_url) };
   }).filter((group) => group.items.length > 0);
 
@@ -71,14 +67,14 @@ export default function Collections() {
 
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {groups.map((group) => (
-          <Link key={group.id} to={`/catalog?category=${group.id}`} className="group block">
+          <Link key={group.slug} to={`/catalog?category=${group.slug}`} className="group block">
             {/* Collage : grande photo à gauche, deux petites à droite */}
             <div className="grid aspect-[3/2] grid-cols-[2fr_1fr] grid-rows-2 gap-px overflow-hidden rounded-2xl bg-white dark:bg-stone-950">
               <Cell product={group.withPhoto[0]} className="row-span-2" />
               <Cell product={group.withPhoto[1]} className="" />
               <Cell product={group.withPhoto[2]} className="" />
             </div>
-            <h2 className="mt-2 text-base font-semibold text-zinc-900 dark:text-stone-100">{t(group.labelKey)}</h2>
+            <h2 className="mt-2 text-base font-semibold text-zinc-900 dark:text-stone-100">{categoryName(group.slug)}</h2>
             <p className="text-xs text-zinc-500 dark:text-stone-400">
               {t(group.items.length === 1 ? 'collections.one' : 'collections.many', { n: group.items.length })}
             </p>

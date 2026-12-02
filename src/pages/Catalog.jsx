@@ -5,16 +5,12 @@ import { API_URL } from '../config';
 import ProductGrid, { ProductGridSkeleton } from '../components/ProductGrid';
 import { SearchIcon } from '../components/Icons';
 import { useLanguage } from '../context/LanguageContext';
-
-const CATEGORIES = [
-  { id: 'all', labelKey: 'catalog.cat.all' },
-  { id: 'chaussures', labelKey: 'catalog.cat.chaussures' },
-  { id: 'babouches', labelKey: 'catalog.cat.babouches' },
-  { id: 'sacs', labelKey: 'catalog.cat.sacs' },
-];
+import { useCategories } from '../context/CategoriesContext';
 
 export default function Catalog({ onCartOpen }) {
   const { t } = useLanguage();
+  const { categories, categoryName } = useCategories();
+  const tabs = [{ id: 'all' }, ...categories.map((c) => ({ id: c.slug }))];
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const initialSearch = searchParams.get('q') || (location.state && location.state.initialSearch) || '';
@@ -25,7 +21,7 @@ export default function Catalog({ onCartOpen }) {
   // Une tuile de l'accueil ouvre la boutique sur sa catégorie : /catalog?category=sacs
   const requestedCategory = searchParams.get('category');
   const [activeCategory, setActiveCategory] = useState(
-    CATEGORIES.some((c) => c.id === requestedCategory) ? requestedCategory : 'all',
+    requestedCategory ? requestedCategory : 'all',
   );
   const [search, setSearch] = useState(initialSearch);
 
@@ -69,7 +65,7 @@ export default function Catalog({ onCartOpen }) {
         </div>
 
         <div className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1 sm:mx-0 sm:px-0 [scrollbar-width:none]">
-          {CATEGORIES.map((category) => (
+          {tabs.map((category) => (
             <button
               key={category.id}
               type="button"
@@ -81,7 +77,7 @@ export default function Catalog({ onCartOpen }) {
                   : 'bg-stone-100 text-zinc-700 hover:bg-stone-200 dark:bg-stone-900 dark:text-stone-300'
               }`}
             >
-              {t(category.labelKey)}
+              {category.id === 'all' ? t('catalog.cat.all') : categoryName(category.id)}
             </button>
           ))}
         </div>

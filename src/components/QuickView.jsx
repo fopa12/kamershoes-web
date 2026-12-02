@@ -4,18 +4,8 @@ import { HeartIcon, ShareIcon, CloseIcon } from './Icons';
 import { PLACEHOLDER_IMAGE, optimizeImage } from '../utils/images';
 import { SIZE_TABLE, formatSize } from '../utils/sizes';
 import { useLanguage } from '../context/LanguageContext';
-
-const CATEGORY_KEYS = { chaussures: 'catalog.cat.chaussures', babouches: 'catalog.cat.babouches', sacs: 'catalog.cat.sacs' };
-
-const variantLabel = (variant, category, t) => {
-  const parts = [];
-  if (variant.size !== null && variant.size !== undefined && variant.size !== '') {
-    // Chaussures et babouches : on affiche la pointure européenne ET son équivalent US/CA
-    parts.push(category === 'sacs' ? t('qv.bagSize', { size: variant.size }) : formatSize(variant.size));
-  }
-  if (variant.color) parts.push(variant.color);
-  return parts.join(' · ') || t('qv.oneSize');
-};
+import { useCategories } from '../context/CategoriesContext';
+import { variantLabel } from '../utils/variants';
 
 /**
  * Aperçu rapide d'un article : grande photo, choix de la taille ou de la couleur, ajout au panier.
@@ -23,6 +13,8 @@ const variantLabel = (variant, category, t) => {
  */
 export default function QuickView({ product, onClose, onAddToCart, isFavorite, onToggleFavorite, onShare }) {
   const { t, pick } = useLanguage();
+  const { categoryName, sizeTypeOf } = useCategories();
+  const sizeType = sizeTypeOf(product.category);
   const name = pick(product, 'name');
   const description = pick(product, 'description');
   const material = pick(product, 'material');
@@ -107,9 +99,9 @@ export default function QuickView({ product, onClose, onAddToCart, isFavorite, o
 
         <div className="flex flex-col gap-5 p-5 md:p-8">
           <div>
-            {CATEGORY_KEYS[product.category] && (
+            {categoryName(product.category) && (
               <span className="text-[10px] font-bold uppercase tracking-wider text-red-700 dark:text-red-400">
-                {t(CATEGORY_KEYS[product.category])}
+                {categoryName(product.category)}
               </span>
             )}
             <h2 className="mt-1 font-serif text-2xl italic text-zinc-950 dark:text-stone-100">{name}</h2>
@@ -149,12 +141,12 @@ export default function QuickView({ product, onClose, onAddToCart, isFavorite, o
                           : 'border-zinc-200 text-zinc-700 hover:border-zinc-400 dark:border-stone-700 dark:text-stone-300'
                       } ${out ? 'cursor-not-allowed line-through opacity-40' : ''}`}
                     >
-                      {variantLabel(variant, product.category, t)}
+                      {variantLabel(variant, sizeType, t)}
                     </button>
                   );
                 })}
               </div>
-              {product.category !== 'sacs' && variants.some((variant) => variant.size) && (
+              {sizeType === 'shoe' && variants.some((variant) => variant.size) && (
                 <details className="mt-3 text-xs text-zinc-600 dark:text-stone-400">
                   <summary className="cursor-pointer font-medium underline underline-offset-2">{t('qv.sizeGuide')}</summary>
                   <div className="mt-2 overflow-x-auto">
