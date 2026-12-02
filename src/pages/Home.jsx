@@ -4,6 +4,7 @@ import { API_URL } from '../config';
 import ProductSlider from '../components/ProductSlider';
 import ProductGrid from '../components/ProductGrid';
 import CategoryTiles from '../components/CategoryTiles';
+import ShopProfile from '../components/ShopProfile';
 import { useLanguage } from '../context/LanguageContext';
 
 // 🌾 IMPORTATION SÉCURISÉE ET CLOISONNÉE DES 6 PHOTOS DE VOTRE ORDINATEUR
@@ -159,6 +160,9 @@ export default function Home({ onCartOpen }) {
           </Link>
         </div>
       </div>
+
+      {/* 👤 PROFIL DE LA BOUTIQUE : abonnés + partage */}
+      <ShopProfile />
 
       {/* 🧭 CARROUSEL DÉFILANT AUTOMATIQUE ET INFINI */}
       <div className="w-full py-10 md:py-16 border-t border-zinc-200/40 dark:border-stone-900 bg-transparent">
