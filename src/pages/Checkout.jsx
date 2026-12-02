@@ -1,5 +1,6 @@
 // frontend/src/pages/Checkout.jsx
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { loadStripe } from '@stripe/stripe-js';
 import { Elements, PaymentElement, useStripe, useElements } from '@stripe/react-stripe-js';
 import { useCart } from '../context/CartContext';
@@ -67,6 +68,94 @@ function PaymentForm({ total, onPaid }) {
         className="w-full bg-zinc-950 text-white font-medium py-4 rounded-xl disabled:opacity-50"
       >
         {submitting ? t('co.paying') : t('co.pay', { amount: total.toFixed(2) })}
+      </button>
+    </form>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Après l'achat en invité : proposer de créer un compte et de lier la commande
+// ---------------------------------------------------------------------------
+function CreateAccountOffer({ email, fullName, paymentIntentId }) {
+  const { t, lang } = useLanguage();
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+  const [error, setError] = useState('');
+
+  const login = async () => {
+    const form = new URLSearchParams();
+    form.append('username', email);
+    form.append('password', password);
+    const response = await fetch(`${API_URL}/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: form,
+    });
+    if (!response.ok) return null;
+    return response.json();
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      // 1. création du compte (si le courriel existe déjà, on tente simplement la connexion)
+      await fetch(`${API_URL}/auth/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password, full_name: fullName }),
+      });
+      // 2. connexion
+      const session = await login();
+      if (!session) throw new Error('login');
+      localStorage.setItem('token', session.access_token);
+      localStorage.setItem('token_type', session.token_type);
+      // 3. la commande rejoint le compte
+      const claim = await fetch(`${API_URL}/payments/claim-order`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+        body: JSON.stringify({ payment_intent_id: paymentIntentId }),
+      });
+      if (!claim.ok) {
+        const data = await claim.json().catch(() => ({}));
+        throw new Error(translateApiError(readError(data, 'claim'), lang));
+      }
+      setDone(true);
+    } catch (err) {
+      setError(err.message && err.message !== 'login' && err.message !== 'claim' ? err.message : t('co.acct.error'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (done) {
+    return (
+      <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-sm text-emerald-800 space-y-3">
+        <p>{t('co.acct.done')}</p>
+        <Link to="/profile" className="inline-block underline font-medium">{t('co.acct.track')}</Link>
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="rounded-2xl border border-zinc-200 bg-white p-5 text-left space-y-3">
+      <h3 className="font-medium">{t('co.acct.title')}</h3>
+      <p className="text-xs text-zinc-500">{t('co.acct.text', { email })}</p>
+      <input
+        type="password"
+        required
+        minLength={8}
+        value={password}
+        onChange={(e) => setPassword(e.target.value)}
+        placeholder={t('co.acct.password')}
+        autoComplete="new-password"
+        className="w-full border rounded-lg px-4 py-3 text-sm"
+      />
+      {error && <div className="text-xs text-red-600">⚠️ {error}</div>}
+      <button type="submit" disabled={busy} className="w-full bg-zinc-950 text-white font-medium py-3 rounded-xl disabled:opacity-50">
+        {busy ? t('co.acct.creating') : t('co.acct.create')}
       </button>
     </form>
   );
@@ -167,10 +256,10 @@ export default function Checkout() {
         setClientSecret(null);
         return;
       }
-      setSuccess({ orderId: response.ok ? data.order_id : null });
+      setSuccess({ orderId: response.ok ? data.order_id : null, paymentIntentId });
     } catch {
       // Le paiement a réussi : le webhook finalisera la commande même si cet appel échoue
-      setSuccess({ orderId: null });
+      setSuccess({ orderId: null, paymentIntentId });
     }
     clearCart();
   };
@@ -193,6 +282,9 @@ export default function Checkout() {
         <a href="/" className="inline-block bg-zinc-950 text-white font-medium px-8 py-3 rounded-xl">
           {t('co.backHome')}
         </a>
+        {!localStorage.getItem('token') && success.orderId && (
+          <CreateAccountOffer email={email} fullName={fullName} paymentIntentId={success.paymentIntentId} />
+        )}
       </div>
     );
   }
