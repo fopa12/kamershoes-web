@@ -7,6 +7,7 @@ import { useLanguage } from './context/LanguageContext';
 import { useAuth } from './context/AuthContext';
 import LanguageSwitch from './components/LanguageSwitch';
 import Footer from './components/Footer';
+import Collections from './pages/Collections';
 import BackButton from './components/BackButton';
 import CartDrawer from './components/CartDrawer';
 import { HeartIcon, BagIcon, HomeIcon, GridIcon, UserIcon, MenuIcon, CloseIcon } from './components/Icons';
@@ -23,6 +24,7 @@ import ResetPassword from './pages/ResetPassword';
 const LINKS = [
   { to: '/', labelKey: 'nav.home' },
   { to: '/catalog', labelKey: 'nav.shop' },
+  { to: '/collections', labelKey: 'nav.collections' },
   { to: '/favorites', labelKey: 'nav.favorites' },
   { to: '/auth', labelKey: 'nav.account' },
   { to: '/profile', labelKey: 'nav.tracking' },
@@ -210,6 +212,7 @@ export default function App() {
           <Routes>
             <Route path="/" element={<Home onCartOpen={openCart} />} />
             <Route path="/catalog" element={<Catalog onCartOpen={openCart} />} />
+            <Route path="/collections" element={<Collections />} />
             <Route path="/favorites" element={<Favorites onCartOpen={openCart} />} />
             <Route path="/checkout" element={<Checkout />} />
             <Route path="/profile" element={<Profile />} />

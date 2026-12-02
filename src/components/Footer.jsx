@@ -35,6 +35,7 @@ export default function Footer() {
         <nav aria-label={t('foot.shop')}>
           <h4 className={headingClass}>{t('foot.shop')}</h4>
           <Link to="/catalog" className={linkClass}>{t('foot.allShop')}</Link>
+          <Link to="/collections" className={linkClass}>{t('nav.collections')}</Link>
           <Link to="/favorites" className={linkClass}>{t('nav.favorites')}</Link>
         </nav>
 
