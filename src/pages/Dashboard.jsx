@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { API_URL } from '../config';
 import { useCategories } from '../context/CategoriesContext';
+import MediaManager from '../components/MediaManager';
 
 // 🚚 LIGNE LOGISTIQUE (définie hors du tableau de bord pour ne pas perdre la saisie à chaque mise à jour)
 function OrderShippingRow({ order, token, onRefresh }) {
@@ -927,6 +928,8 @@ export default function Dashboard() {
         </div>
       </div>
 
+
+      <MediaManager token={token} />
 
       {editing && (
         <EditProductModal
