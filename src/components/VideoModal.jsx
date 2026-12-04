@@ -6,8 +6,8 @@ import { videoPoster, videoSrc } from '../utils/media';
 
 export function PlayBadge() {
   return (
-    <span className="absolute left-1/2 top-1/2 flex h-12 w-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-lg text-white backdrop-blur-sm transition-transform group-hover:scale-110">
-      ▶
+    <span className="absolute left-1/2 top-1/2 flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-zinc-950 shadow-lg ring-1 ring-black/10 transition-transform duration-300 group-hover:scale-110">
+      <svg viewBox="0 0 24 24" className="ml-0.5 h-6 w-6" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
     </span>
   );
 }

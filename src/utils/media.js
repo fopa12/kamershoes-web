@@ -11,5 +11,5 @@ export function videoSrc(url) {
 
 export function videoPoster(url) {
   if (!isCloudVideo(url)) return '';
-  return swapExt(url.replace('/video/upload/', '/video/upload/so_1,w_600,c_limit,f_jpg/'), 'jpg');
+  return swapExt(url.replace('/video/upload/', '/video/upload/so_1,w_640,h_360,c_fill,g_auto,f_jpg/'), 'jpg');
 }

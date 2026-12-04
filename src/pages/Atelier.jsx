@@ -50,10 +50,10 @@ export default function Atelier() {
       {videos.length > 0 && (
         <section className="mb-12">
           <h2 className="mb-4 text-lg font-semibold text-zinc-900 dark:text-stone-100">{t('atelier.videos')}</h2>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+          <div className="flex flex-wrap justify-center gap-3 sm:gap-4">
             {videos.slice(0, shown).map((video) => (
-              <button key={video.id} type="button" onClick={() => setPlaying({ url: video.video_url, title: pick(video, 'title') })} className="group text-left cursor-pointer">
-                <span className="relative block aspect-video overflow-hidden rounded-xl bg-stone-200 dark:bg-stone-800">
+              <button key={video.id} type="button" onClick={() => setPlaying({ url: video.video_url, title: pick(video, 'title') })} className="group w-[calc(50%-0.4rem)] text-left cursor-pointer sm:w-[calc(33.333%-0.7rem)]">
+                <span className="relative block aspect-video overflow-hidden rounded-xl bg-stone-200 shadow-sm dark:bg-stone-800">
                   <img src={videoPoster(video.video_url)} alt="" loading="lazy" draggable={false} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
                   <span className="absolute inset-0 bg-black/20" />
                   <PlayBadge />
@@ -75,12 +75,12 @@ export default function Atelier() {
       {testimonials.length > 0 && (
         <section className="mb-12">
           <h2 className="mb-4 text-lg font-semibold text-zinc-900 dark:text-stone-100">{t('atelier.testimonials')}</h2>
-          <div className="columns-1 gap-4 sm:columns-2 lg:columns-3 [&>*]:mb-4">
+          <div className="flex flex-wrap items-start justify-center gap-4">
             {testimonials.map((item) => {
               const text = pick(item, 'text');
               const cover = item.photo_url ? optimizeImage(item.photo_url, 600) : videoPoster(item.video_url);
               return (
-                <article key={item.id} className="break-inside-avoid overflow-hidden rounded-2xl border border-zinc-100 bg-white dark:border-stone-800 dark:bg-stone-900">
+                <article key={item.id} className="w-full overflow-hidden rounded-2xl border border-zinc-100 bg-white shadow-sm dark:border-stone-800 dark:bg-stone-900 sm:w-[calc(50%-0.5rem)] lg:w-[calc(33.333%-0.7rem)]">
                   {cover && (
                     item.video_url ? (
                       <button type="button" onClick={() => setPlaying({ url: item.video_url, title: item.author })} className="group relative block w-full cursor-pointer" aria-label={t('atelier.play')}>

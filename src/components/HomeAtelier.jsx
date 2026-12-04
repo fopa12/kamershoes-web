@@ -42,10 +42,10 @@ export default function HomeAtelier() {
       </div>
 
       {videos.length > 0 && (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
+        <div className="flex flex-wrap justify-center gap-4">
           {videos.map((video) => (
-            <button key={video.id} type="button" onClick={() => setPlaying({ url: video.video_url, title: pick(video, 'title') })} className="group text-left cursor-pointer">
-              <span className="relative block aspect-video overflow-hidden rounded-xl bg-stone-200 dark:bg-stone-800">
+            <button key={video.id} type="button" onClick={() => setPlaying({ url: video.video_url, title: pick(video, 'title') })} className="group w-full text-left cursor-pointer sm:w-[calc(33.333%-0.7rem)]">
+              <span className="relative block aspect-video overflow-hidden rounded-xl bg-stone-200 shadow-sm dark:bg-stone-800">
                 <img src={videoPoster(video.video_url)} alt="" loading="lazy" draggable={false} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
                 <span className="absolute inset-0 bg-black/20" />
                 <PlayBadge />
@@ -57,15 +57,15 @@ export default function HomeAtelier() {
       )}
 
       {testimonials.length > 0 && (
-        <div className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
+        <div className="mt-8 flex flex-wrap justify-center gap-4">
           {testimonials.map((item) => {
             const text = pick(item, 'text');
             const cover = item.photo_url ? optimizeImage(item.photo_url, 400) : videoPoster(item.video_url);
             return (
-              <article key={item.id} className="overflow-hidden rounded-2xl border border-zinc-100 bg-white dark:border-stone-800 dark:bg-stone-900">
+              <article key={item.id} className="w-full overflow-hidden rounded-2xl border border-zinc-100 bg-white shadow-sm dark:border-stone-800 dark:bg-stone-900 sm:w-[calc(33.333%-0.7rem)]">
                 {cover && (
-                  <div className="relative aspect-[4/3] bg-stone-100 dark:bg-stone-800">
-                    <img src={cover} alt="" loading="lazy" draggable={false} className="absolute inset-0 h-full w-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
+                  <div className="relative max-h-80 overflow-hidden bg-stone-100 dark:bg-stone-800">
+                    <img src={cover} alt="" loading="lazy" draggable={false} className="max-h-80 w-full object-cover object-top" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
                     {item.video_url && (
                       <button type="button" onClick={() => setPlaying({ url: item.video_url, title: item.author })} className="group absolute inset-0 cursor-pointer" aria-label={t('atelier.play')}>
                         <PlayBadge />
