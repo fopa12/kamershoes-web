@@ -11,5 +11,10 @@ export function videoSrc(url) {
 
 export function videoPoster(url) {
   if (!isCloudVideo(url)) return '';
-  return swapExt(url.replace('/video/upload/', '/video/upload/so_1,w_640,h_360,c_fill,g_auto,f_jpg/'), 'jpg');
+  return swapExt(url.replace('/video/upload/', '/video/upload/so_3,w_640,h_360,c_fill,g_auto,f_jpg/'), 'jpg');
+}
+
+// Image de couverture d'une vidéo de l'atelier : celle choisie par l'administrateur, sinon une image tirée de la vidéo
+export function videoCover(video, optimize) {
+  return video.poster_url ? optimize(video.poster_url, 640) : videoPoster(video.video_url);
 }

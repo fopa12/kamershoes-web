@@ -2,7 +2,8 @@
 // Tableau de bord : ajouter / supprimer les vidéos de l'atelier et les témoignages (sans toucher au code).
 import React, { useCallback, useEffect, useState } from 'react';
 import { API_URL } from '../config';
-import { videoPoster } from '../utils/media';
+import { videoCover } from '../utils/media';
+import { optimizeImage } from '../utils/images';
 
 const MAX_VIDEO_MB = 100; // limite de l'offre gratuite Cloudinary
 
@@ -54,6 +55,7 @@ export default function MediaManager({ token }) {
   const [vTitle, setVTitle] = useState('');
   const [vTitleEn, setVTitleEn] = useState('');
   const [vFile, setVFile] = useState(null);
+  const [vCover, setVCover] = useState(null);
   const [vProgress, setVProgress] = useState(null);
 
   // formulaire témoignage
@@ -100,9 +102,10 @@ export default function MediaManager({ token }) {
     if (!vFile) return setMsg('⚠️ Choisissez une vidéo.');
     setBusy(true); setMsg(''); setVProgress(0);
     try {
+      const poster_url = vCover ? await uploadPhoto(vCover, token) : null;
       const url = await uploadVideo(vFile, token, setVProgress);
-      await send('videos', { title_fr: vTitle, title_en: vTitleEn, video_url: url });
-      setVTitle(''); setVTitleEn(''); setVFile(null); e.target.reset();
+      await send('videos', { title_fr: vTitle, title_en: vTitleEn, video_url: url, poster_url });
+      setVTitle(''); setVTitleEn(''); setVFile(null); setVCover(null); e.target.reset();
       setMsg('Vidéo ajoutée ✓');
       load();
     } catch (err) { setMsg(`⚠️ ${err.message}`); } finally { setBusy(false); setVProgress(null); }
@@ -138,6 +141,9 @@ export default function MediaManager({ token }) {
             <input required minLength={2} value={vTitle} onChange={(e) => setVTitle(e.target.value)} className={field} placeholder="Titre (ex : Couture main d'un mocassin)" />
             <input value={vTitleEn} onChange={(e) => setVTitleEn(e.target.value)} className={field} placeholder="Title (English, optional)" />
             <input type="file" accept="video/*" required onChange={(e) => setVFile(e.target.files?.[0] || null)} className="w-full text-[10px] text-zinc-500" />
+            <label className="block text-[10px] text-zinc-500">Image de couverture (facultatif, recommandé : une belle photo du modèle)
+              <input type="file" accept="image/*" onChange={(e) => setVCover(e.target.files?.[0] || null)} className="mt-0.5 w-full text-[10px]" />
+            </label>
             <p className="text-[10px] text-zinc-400">Maximum {MAX_VIDEO_MB} Mo par vidéo. Gardez la page ouverte pendant l'envoi.</p>
             {bar(vProgress)}
             <button type="submit" disabled={busy} className="w-full rounded-md bg-zinc-950 py-2 text-[10px] font-bold uppercase text-white hover:bg-red-600 disabled:opacity-50 cursor-pointer">
@@ -148,7 +154,7 @@ export default function MediaManager({ token }) {
           <div className="max-h-72 space-y-1.5 overflow-y-auto pr-1">
             {videos.map((v) => (
               <div key={v.id} className="flex items-center gap-2 rounded-lg border border-zinc-100 p-1.5 text-xs">
-                <img src={videoPoster(v.video_url)} alt="" className="h-10 w-16 shrink-0 rounded bg-zinc-100 object-cover" loading="lazy" />
+                <img src={videoCover(v, optimizeImage)} alt="" className="h-10 w-16 shrink-0 rounded bg-zinc-100 object-cover" loading="lazy" />
                 <span className="min-w-0 flex-1 truncate">{v.title_fr}</span>
                 <button type="button" onClick={() => remove(`videos/${v.id}`, v.title_fr)} aria-label="Supprimer" className="rounded-md px-1.5 text-sm text-zinc-400 hover:bg-red-50 hover:text-red-600 cursor-pointer">🗑️</button>
               </div>

@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 import { API_URL } from '../config';
 import { useLanguage } from '../context/LanguageContext';
 import { optimizeImage } from '../utils/images';
-import { videoPoster } from '../utils/media';
+import { videoCover, videoPoster } from '../utils/media';
 import VideoModal, { PlayBadge } from '../components/VideoModal';
 
 const PAGE_SIZE = 12;
@@ -52,9 +52,9 @@ export default function Atelier() {
           <h2 className="mb-4 text-lg font-semibold text-zinc-900 dark:text-stone-100">{t('atelier.videos')}</h2>
           <div className="flex flex-wrap justify-center gap-3 sm:gap-4">
             {videos.slice(0, shown).map((video) => (
-              <button key={video.id} type="button" onClick={() => setPlaying({ url: video.video_url, title: pick(video, 'title') })} className="group w-[calc(50%-0.4rem)] text-left cursor-pointer sm:w-[calc(33.333%-0.7rem)]">
+              <button key={video.id} type="button" onClick={() => setPlaying({ url: video.video_url, title: pick(video, 'title'), poster: video.poster_url ? optimizeImage(video.poster_url, 900) : '' })} className="group w-[calc(50%-0.4rem)] text-left cursor-pointer sm:w-[calc(33.333%-0.7rem)]">
                 <span className="relative block aspect-video overflow-hidden rounded-xl bg-stone-200 shadow-sm dark:bg-stone-800">
-                  <img src={videoPoster(video.video_url)} alt="" loading="lazy" draggable={false} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
+                  <img src={videoCover(video, optimizeImage)} alt="" loading="lazy" draggable={false} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
                   <span className="absolute inset-0 bg-black/20" />
                   <PlayBadge />
                 </span>
@@ -114,7 +114,7 @@ export default function Atelier() {
         </Link>
       </div>
 
-      {playing && <VideoModal url={playing.url} title={playing.title} onClose={closeModal} />}
+      {playing && <VideoModal url={playing.url} title={playing.title} poster={playing.poster} onClose={closeModal} />}
     </div>
   );
 }

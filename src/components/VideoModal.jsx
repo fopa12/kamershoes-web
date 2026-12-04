@@ -13,7 +13,7 @@ export function PlayBadge() {
 }
 
 // Fenêtre de lecture : la vidéo ne se charge qu'à l'ouverture (économise la bande passante)
-export default function VideoModal({ url, title, onClose }) {
+export default function VideoModal({ url, title, poster, onClose }) {
   const { t } = useLanguage();
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onClose();
@@ -30,7 +30,7 @@ export default function VideoModal({ url, title, onClose }) {
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/85 p-3" onClick={onClose} role="dialog" aria-modal="true">
       <div className="relative w-full max-w-3xl" onClick={(e) => e.stopPropagation()}>
         <button type="button" onClick={onClose} aria-label={t('atelier.close')} className="absolute -top-10 right-0 text-3xl leading-none text-white cursor-pointer">×</button>
-        <video src={videoSrc(url)} poster={videoPoster(url)} controls autoPlay playsInline preload="metadata" className="max-h-[80vh] w-full rounded-xl bg-black" />
+        <video src={videoSrc(url)} poster={poster || videoPoster(url)} controls autoPlay playsInline preload="metadata" className="max-h-[80vh] w-full rounded-xl bg-black" />
         {title && <p className="mt-2 text-center text-sm text-white/90">{title}</p>}
       </div>
     </div>
