@@ -5,6 +5,7 @@ import ProductSlider from '../components/ProductSlider';
 import ProductGrid from '../components/ProductGrid';
 import CategoryTiles from '../components/CategoryTiles';
 import ShopProfile from '../components/ShopProfile';
+import HomeAtelier from '../components/HomeAtelier';
 import { useLanguage } from '../context/LanguageContext';
 
 // 🌾 IMPORTATION SÉCURISÉE ET CLOISONNÉE DES 6 PHOTOS DE VOTRE ORDINATEUR
@@ -199,6 +200,9 @@ export default function Home({ onCartOpen }) {
           ))}
         </div>
       </section>
+
+      {/* 🎬 L'ATELIER EN VIDÉO + TÉMOIGNAGES (masqué tant qu'il n'y a rien) */}
+      <HomeAtelier />
 
       {/* 🧱 DERNIÈRES CRÉATIONS : grille de cartes de taille identique (touchez une photo pour l'aperçu rapide) */}
       {products.length > 0 && (
