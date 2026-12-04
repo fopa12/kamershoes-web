@@ -21,6 +21,10 @@ export default function ForgotPassword() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, lang }),
       });
+      if (response.status === 429) {
+        setError(t('pw.tooMany'));
+        return;
+      }
       if (!response.ok) throw new Error('fail');
       setSent(true);
     } catch {
