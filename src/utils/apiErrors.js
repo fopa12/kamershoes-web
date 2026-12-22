@@ -8,6 +8,7 @@ const EN = {
   'Un des champs de livraison est trop long.': 'One of the delivery fields is too long.',
   'Le code postal canadien doit comporter 6 caractères (ex : H3B1A7).': 'The Canadian postal code must have 6 characters (e.g. H3B1A7).',
   'Adresse courriel invalide.': 'Invalid email address.',
+  'Le code postal ne correspond pas à la province choisie.': 'The postal code does not match the selected province.',
   'Article invalide dans le panier': 'Invalid item in the cart.',
   'Quantité invalide': 'Invalid quantity.',
   'Produit introuvable': 'Product not found.',

@@ -148,6 +148,7 @@ export const translations = {
     'co.pay': 'Payer {amount} $ CAD',
     'co.taxError': 'Erreur de calcul fiscal',
     'co.postalError': 'Le code postal canadien doit comporter 6 caractères (Ex: H3B1A7).',
+    'co.postalProvince': 'Le code postal ne correspond pas à la province choisie.',
     'co.prepError': 'Erreur lors de la préparation du paiement',
     'co.verifyError': 'Votre commande nécessite une vérification.',
     'co.confirmed': '🎉 Paiement confirmé',
@@ -191,6 +192,9 @@ export const translations = {
     'prov.NB': 'Nouveau-Brunswick',
     'prov.NL': 'Terre-Neuve-et-Labrador',
     'prov.PE': 'Île-du-Prince-Édouard',
+    'prov.YT': 'Yukon',
+    'prov.NT': 'Territoires du Nord-Ouest',
+    'prov.NU': 'Nunavut',
 
     // Suivi de colis
     'profile.title': 'Mon Espace Client',
@@ -389,6 +393,7 @@ export const translations = {
     'co.pay': 'Pay ${amount} CAD',
     'co.taxError': 'Tax calculation error',
     'co.postalError': 'The Canadian postal code must have 6 characters (e.g. H3B1A7).',
+    'co.postalProvince': 'The postal code does not match the selected province.',
     'co.prepError': 'Error while preparing the payment',
     'co.verifyError': 'Your order needs a verification.',
     'co.confirmed': '🎉 Payment confirmed',
@@ -432,6 +437,9 @@ export const translations = {
     'prov.NB': 'New Brunswick',
     'prov.NL': 'Newfoundland and Labrador',
     'prov.PE': 'Prince Edward Island',
+    'prov.YT': 'Yukon',
+    'prov.NT': 'Northwest Territories',
+    'prov.NU': 'Nunavut',
 
     'profile.title': 'My Customer Area',
     'profile.subtitle': 'Follow your handcrafted pieces on their way to Canada.',

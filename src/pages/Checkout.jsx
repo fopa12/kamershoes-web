@@ -165,6 +165,17 @@ function CreateAccountOffer({ email, fullName, paymentIntentId }) {
 // ---------------------------------------------------------------------------
 // Page de paiement
 // ---------------------------------------------------------------------------
+// 🇨🇦 Les 13 provinces et territoires (les taxes de chacun sont calculées par le serveur)
+const PROVINCES = ['AB', 'BC', 'PE', 'MB', 'NB', 'NS', 'ON', 'QC', 'SK', 'NL', 'NT', 'NU', 'YT'];
+
+// La première lettre du code postal indique la province (X est partagé entre les T.N.-O. et le Nunavut)
+const POSTAL_PREFIX = {
+  A: ['NL'], B: ['NS'], C: ['PE'], E: ['NB'], G: ['QC'], H: ['QC'], J: ['QC'],
+  K: ['ON'], L: ['ON'], M: ['ON'], N: ['ON'], P: ['ON'], R: ['MB'], S: ['SK'],
+  T: ['AB'], V: ['BC'], X: ['NT', 'NU'], Y: ['YT'],
+};
+const provincesForPostal = (code) => POSTAL_PREFIX[(code || '').trim().charAt(0).toUpperCase()] || null;
+
 export default function Checkout() {
   const { cartItems, clearCart } = useCart();
   const { t, lang, pick } = useLanguage();
@@ -213,6 +224,11 @@ export default function Checkout() {
     const cleanPostalCode = postalCode.replace(/\s+/g, '').toUpperCase();
     if (cleanPostalCode.length !== 6) {
       setError(t('co.postalError'));
+      return;
+    }
+    const expected = provincesForPostal(cleanPostalCode);
+    if (expected && !expected.includes(province)) {
+      setError(t('co.postalProvince'));
       return;
     }
     setLoading(true);
@@ -310,11 +326,19 @@ export default function Checkout() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
             <input type="text" required disabled={lockedAddress} value={city} onChange={(e) => setCity(e.target.value)} className="w-full border rounded-lg px-2 py-3 text-sm" placeholder={t('co.city')} />
             <select disabled={lockedAddress} value={province} onChange={(e) => setProvince(e.target.value)} className="w-full border rounded-lg px-2 py-3 text-sm">
-              {['ON', 'QC', 'AB', 'BC'].map((code) => (
-                <option key={code} value={code}>{t(`prov.${code}`)}</option>
-              ))}
+              {[...PROVINCES]
+                .sort((a, b) => t(`prov.${a}`).localeCompare(t(`prov.${b}`), lang))
+                .map((code) => (
+                  <option key={code} value={code}>{t(`prov.${code}`)}</option>
+                ))}
             </select>
-            <input type="text" required disabled={lockedAddress} maxLength="7" value={postalCode} onChange={(e) => setPostalCode(e.target.value)} className="w-full border rounded-lg px-2 py-3 text-sm uppercase" placeholder="H3B 1A7" />
+            <input type="text" required disabled={lockedAddress} maxLength="7" value={postalCode} onChange={(e) => {
+              const value = e.target.value;
+              setPostalCode(value);
+              // Choisit la province correspondant au code postal (les taxes se mettent à jour)
+              const expected = provincesForPostal(value);
+              if (expected && !expected.includes(province)) setProvince(expected[0]);
+            }} className="w-full border rounded-lg px-2 py-3 text-sm uppercase" placeholder="H3B 1A7" />
           </div>
           {!lockedAddress && (
             <>
