@@ -220,6 +220,7 @@ function VariantsEditor({ product, token, onChanged }) {
   return (
     <div className="rounded-lg border border-zinc-200 p-3">
       <p className="mb-2 text-[10px] font-bold uppercase text-zinc-400">{isColor ? 'Couleurs & stocks' : isWaist ? 'Tailles (cm) & stocks' : isNone ? 'Stock' : 'Pointures & stocks'}</p>
+      <p className="mb-2 text-[10px] text-zinc-500">🔗 Article associé dans StockMaster ? Son stock est remplacé automatiquement par celui de Winnipeg : fais plutôt la réception dans StockMaster.</p>
       {msg.text && (
         <p className={`mb-2 text-[11px] ${msg.type === 'ok' ? 'text-emerald-700' : 'text-red-600'}`}>{msg.type === 'err' ? '⚠️ ' : ''}{msg.text}</p>
       )}
@@ -670,21 +671,8 @@ export default function Dashboard() {
     }
   };
 
-  // 💥 ACTION INDÉPENDANTE 2 : Purge totale des tables (Uniquement pour la maintenance à zéro)
-  const handlePurgeAllHistory = async () => {
-    if (!window.confirm("⚠️ ATTENTION ACTION CRITIQUE : Voulez-vous supprimer l'INTÉGRALITÉ du catalogue et remettre l'Atelier a zéro ?")) return;
-    try {
-      const response = await fetch(`${API_URL}/products/purge/all-history?confirm=PURGE-TOUT`, {
-        method: 'DELETE',
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      if (!response.ok) throw new Error("Échec de la purge globale.");
-      alert("💥 Tout l'inventaire a été balayé. Base de données à zéro.");
-      fetchAdminData();
-    } catch (err) {
-      alert(`⚠️ Erreur : ${err.message}`);
-    }
-  };
+  // 💥 La purge totale du catalogue n'est plus proposée ici : c'est une procédure technique
+  // (script backend/purge.py, ou route protégée par la variable ALLOW_PURGE côté serveur).
   // Synchronisation Cloud Storage : envoi d'une ou plusieurs photos sur Cloudinary
   const handleImageUpload = async (e) => {
     const files = Array.from(e.target.files || []);
@@ -883,7 +871,7 @@ export default function Dashboard() {
       <div className="xl:col-span-2 bg-white p-4 sm:p-6 rounded-2xl border border-zinc-100 shadow-sm h-fit">
         <div className="border-b border-zinc-100 pb-3 mb-4 flex flex-wrap gap-2 justify-between items-center">
           <h3 className="text-sm font-bold uppercase tracking-wider text-zinc-900">📦 Catalogue des Souliers & Sacs</h3>
-          <button onClick={handlePurgeAllHistory} className="text-[9px] bg-red-50 hover:bg-red-600 text-red-600 hover:text-white border border-red-100 px-2.5 py-1 rounded-md uppercase tracking-wider font-bold transition-all duration-300">💥 Purger Tout</button>
+          <span title="Le stock de chaque article associé est envoyé automatiquement par StockMaster (entrepôt de Winnipeg)." className="text-[9px] bg-emerald-50 text-emerald-700 border border-emerald-100 px-2.5 py-1 rounded-md uppercase tracking-wider font-bold">🔗 Stock synchronisé avec StockMaster</span>
         </div>
         
         {loading ? (
